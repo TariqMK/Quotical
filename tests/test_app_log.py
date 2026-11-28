@@ -1,5 +1,6 @@
 """Checks the log file: trimming, hidden home folder, session header, errors and View Logs."""
 
+import importlib.util
 import logging
 import subprocess
 import sys
@@ -166,11 +167,20 @@ def test_view_logs_falls_back_to_the_path_when_it_fails(log_file):
     assert app_log.view_logs(popen=broken) == {"ok": False, "path": str(log_file)}
 
 
+# The self-test loads the window toolkit. The CI test job on Linux does not install GTK.
+needs_toolkit = pytest.mark.skipif(
+    sys.platform.startswith("linux") and importlib.util.find_spec("gi") is None,
+    reason="the Linux window toolkit (PyGObject) is not installed",
+)
+
+
+@needs_toolkit
 def test_self_test_passes_from_source(capsys):
     assert self_test() == 0
     assert capsys.readouterr().out.splitlines()[-1] == "Quotical v0.0.0.dev0"
 
 
+@needs_toolkit
 def test_self_test_command_line():
     result = subprocess.run(
         [sys.executable, "-m", "quotical", "--self-test"],
