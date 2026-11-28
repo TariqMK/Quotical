@@ -93,7 +93,7 @@ jobs:
             os: macos-latest
             mode: --onedir
             icon: --icon assets/icon/quotical.icns
-            extra: ""
+            extra: --osx-bundle-identifier io.github.tariqmk.quotical
           # Linux executables have no file icon. The window icon comes from the app.
           # PyGObject loads its overrides (such as GLib.idle_add) by name, so PyInstaller misses them.
           - target: linux-x64
@@ -157,6 +157,22 @@ jobs:
             Linux) python .github/scripts/check_bundle.py dist/Quotical ;;
           esac
 
+      # PyInstaller leaves the version at 0.0.0 in Get Info. Use plain X.Y.Z. PyInstaller's Info.plist
+      # has no CFBundleVersion, and PlistBuddy's "Set" fails on a missing key, so use plutil -replace,
+      # which adds it. Editing Info.plist breaks the ad-hoc signature, so sign again.
+      - name: Stamp the version and check the icon (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app="dist/Quotical.app"
+          plist="$app/Contents/Info.plist"
+          v="${TAG#v}"; v="${v%%-*}"
+          plutil -replace CFBundleShortVersionString -string "$v" "$plist"
+          plutil -replace CFBundleVersion -string "$v" "$plist"
+          codesign --force --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$v" ] || { echo "::error::Version not stamped"; exit 1; }
+          ls "$app/Contents/Resources/"*.icns >/dev/null || { echo "::error::The .app has no icon"; exit 1; }
+
       # Starts the real build. It proves the interface files, fonts and window toolkit load
       # and the version is right. A windowed .exe has no console, so Windows checks the exit code only.
       - name: Self-test (macOS, Linux)
@@ -178,10 +194,6 @@ jobs:
         run: |
           $p = Start-Process "dist/Quotical.exe" -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
-
-      - name: Stop if the macOS app has no icon
-        if: runner.os == 'macOS'
-        run: ls dist/Quotical.app/Contents/Resources/*.icns
 
       - name: Package
         run: |
