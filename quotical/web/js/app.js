@@ -436,12 +436,18 @@ async function saveAllSlides() {
     for (; index < total; index += 1) {
       setStatus(`Saving slide ${index + 1} of ${total}`);
       await bridge.saveExportImage(encode(slideCanvas(index), { format, quality }), names[index]);
-      // Let the window redraw between slides, so the status stays current.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Let the window redraw between slides, so the status stays current. A covered or
+      // minimised window gets no animation frames, so the timer keeps the save going.
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+        setTimeout(resolve, 50);
+      });
     }
     setStatus(`Saved ${total} ${total === 1 ? "slide" : "slides"} to ${folder}`);
+    bridge.logEvent("info", `Saved ${total} slides (${format.toUpperCase()}, ${scale}x)`);
   } catch (error) {
     setStatus(`Could not save slide ${index + 1}: ${error.message ?? error}`);
+    bridge.logEvent("error", `Could not save slide ${index + 1} of ${total}: ${error.message ?? error}`);
   } finally {
     setExporting(false);
   }
@@ -976,6 +982,33 @@ function placeVersion() {
   const report = $("report-problem");
   report.style.left = `${Math.round(button.getBoundingClientRect().right + 2)}px`;
   report.style.top = button.style.top;
+  const logs = $("view-logs");
+  logs.style.left = `${Math.round(report.getBoundingClientRect().right + 2)}px`;
+  logs.style.top = button.style.top;
+}
+
+async function viewLogs() {
+  let result;
+  try {
+    result = await bridge.viewLogs();
+  } catch (error) {
+    result = { ok: false, path: "" };
+  }
+  if (result?.ok) return;
+  const path = result?.path ?? "";
+  const copy = await askDialog({
+    title: "View Logs",
+    text: path ? `Quotical could not open the folder. The log file is here: ${path}` : "Quotical could not find its log file.",
+    confirm: "Copy Path",
+  });
+  if (copy && path) {
+    try {
+      await navigator.clipboard.writeText(path);
+      setStatus("Log file path copied");
+    } catch {
+      setStatus(`Log file: ${path}`);
+    }
+  }
 }
 
 function setVersionLabel(version) {
@@ -1096,6 +1129,7 @@ function bindEvents() {
   $("choose-avatar").addEventListener("click", chooseAvatar);
   $("version").addEventListener("click", checkForUpdates);
   $("report-problem").addEventListener("click", () => bridge.reportProblem());
+  $("view-logs").addEventListener("click", viewLogs);
   $("update-form").addEventListener("submit", (event) => {
     if (event.submitter?.value === "open") bridge.openReleasePage();
   });
@@ -1199,6 +1233,11 @@ async function start() {
   showTab("styles");
   renderAll(); // Show the window content straight away, then restore saved work.
   await bridge.connect();
+  if (bridge.hasDesktop()) {
+    const logs = $("view-logs");
+    logs.title = `Show the log file in ${await bridge.fileManagerName()}`;
+    logs.hidden = false;
+  }
   setVersionLabel(`v${await bridge.getVersion()}`);
   document.fonts.ready.then(placeVersion);
   customStyles.single = await bridge.listStyles("single");
@@ -1210,6 +1249,21 @@ async function start() {
   applySavedWork("post", saved.post);
   mode = saved.mode;
   renderAll();
+  // Only when started with --e2e-check: run the check's steps in this window.
+  const texts = await bridge.checkTexts();
+  if (texts) {
+    import("./check.js")
+      .then((check) => check.run(texts))
+      .then(bridge.finishCheck, (error) => bridge.finishCheck({ error: String(error?.stack ?? error) }));
+  }
 }
+
+// Errors in the window go to the log file, because the desktop app has no console.
+window.addEventListener("error", (event) => {
+  bridge.logEvent("error", `${event.message} at ${event.filename}:${event.lineno}\n${event.error?.stack ?? ""}`);
+});
+window.addEventListener("unhandledrejection", (event) => {
+  bridge.logEvent("error", `Unhandled promise rejection: ${event.reason?.stack ?? event.reason}`);
+});
 
 start();

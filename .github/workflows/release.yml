@@ -88,15 +88,19 @@ jobs:
             os: windows-latest
             mode: --onefile
             icon: --icon assets/icon/quotical.ico
+            extra: ""
           - target: macos-arm64
             os: macos-latest
             mode: --onedir
             icon: --icon assets/icon/quotical.icns
+            extra: ""
           # Linux executables have no file icon. The window icon comes from the app.
+          # PyGObject loads its overrides (such as GLib.idle_add) by name, so PyInstaller misses them.
           - target: linux-x64
             os: ubuntu-24.04
             mode: --onefile
             icon: ""
+            extra: --collect-submodules gi
     env:
       TAG: ${{ needs.version.outputs.tag }}
     steps:
@@ -140,8 +144,8 @@ jobs:
       - name: Build
         run: >
           python -m PyInstaller --noconfirm --clean ${{ matrix.mode }} --windowed
-          ${{ matrix.icon }}
-          --name Quotical --paths .
+          ${{ matrix.icon }} ${{ matrix.extra }}
+          --name Quotical --paths . --copy-metadata pywebview
           --add-data "quotical/web:quotical/web"
           quotical/__main__.py
 
@@ -152,6 +156,28 @@ jobs:
             macOS) python .github/scripts/check_bundle.py dist/Quotical.app ;;
             Linux) python .github/scripts/check_bundle.py dist/Quotical ;;
           esac
+
+      # Starts the real build. It proves the interface files, fonts and window toolkit load
+      # and the version is right. A windowed .exe has no console, so Windows checks the exit code only.
+      - name: Self-test (macOS, Linux)
+        if: runner.os != 'Windows'
+        timeout-minutes: 5
+        run: |
+          case "$RUNNER_OS" in
+            macOS) exe="dist/Quotical.app/Contents/MacOS/Quotical" ;;
+            Linux) exe="dist/Quotical" ;;
+          esac
+          output=$("$exe" --self-test)
+          echo "$output"
+          [ "$(tail -n 1 <<< "$output")" = "Quotical $TAG" ] || { echo "::error::Expected 'Quotical $TAG'"; exit 1; }
+
+      - name: Self-test (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist/Quotical.exe" -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
 
       - name: Stop if the macOS app has no icon
         if: runner.os == 'macOS'

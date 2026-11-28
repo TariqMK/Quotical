@@ -3,9 +3,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- 'unsafe-eval' is needed: pywebview builds window.pywebview.api with new Function().
+         Without it the window cannot reach Python. default-src 'none' still blocks the network. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'"
+      content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'"
     />
     <title>Quotical</title>
     <link rel="stylesheet" href="fonts.css" />
@@ -226,6 +228,8 @@
     <span id="version-help" hidden>Check GitHub for a newer release.</span>
     <!-- Opens the GitHub bug form in the browser. app.js places it after the version. -->
     <button class="version report" id="report-problem" type="button" title="Opens the bug form on GitHub in your browser. You need a free GitHub account.">Report a Problem…</button>
+    <!-- Shows the log file in the file manager. Desktop app only; app.js shows it and places it. -->
+    <button class="version report" id="view-logs" type="button" hidden>View Logs</button>
 
     <script type="module" src="js/app.js"></script>
   </body>

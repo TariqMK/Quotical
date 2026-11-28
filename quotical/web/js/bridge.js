@@ -58,6 +58,32 @@ export async function reportProblem() {
   return null;
 }
 
+// Shows the log file in the file manager. Returns { ok: true }, or { ok: false, path } when the
+// file manager could not be opened. The browser version has no log file.
+export async function viewLogs() {
+  return desktop ? desktop.view_logs() : { ok: false, path: "" };
+}
+
+export async function fileManagerName() {
+  return desktop ? desktop.file_manager_name() : "";
+}
+
+export const hasDesktop = () => !!desktop;
+
+// Writes a line to the log file: a finished task or an error. Never the user's text.
+export function logEvent(level, message) {
+  if (desktop) desktop.log_event(level, message).catch(() => {});
+}
+
+// The end-to-end check's texts, or null in normal use.
+export async function checkTexts() {
+  return desktop ? desktop.check_texts() : null;
+}
+
+export async function finishCheck(result) {
+  return desktop?.finish_check(result);
+}
+
 export async function listStyles(kind = "single") {
   return desktop ? desktop.list_styles(kind) : readLocal(STYLES_KEYS[kind], []);
 }

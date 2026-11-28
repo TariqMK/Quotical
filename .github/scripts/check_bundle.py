@@ -20,6 +20,8 @@ REQUIRED = [
     "quotical/web/js/post-presets.js",
     "quotical/web/js/presets.js",
     "quotical/web/js/fonts.js",
+    "quotical/web/js/bridge.js",
+    "quotical/web/js/check.js",
     "quotical/web/icon.ico",
     "quotical/web/icon.png",
 ]
