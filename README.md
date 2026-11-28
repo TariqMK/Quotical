@@ -68,6 +68,7 @@ Everything stays in one folder beside the app. Move the two together, for exampl
 - The app reads a text file only when you select **Open text file**. It does not change the file.
 - The app reads a picture only when you select **Choose picture**. It does not change the file. A small copy of the picture stays with your saved work in the `Quotical Data` folder.
 - Custom styles and your last work and settings stay in the `Quotical Data` folder beside the app. The app keeps your data in no other place.
+- The app keeps a log file, `Quotical.log`, in the `Quotical Data` folder. It records what the app does and any errors, including file names, to help fix problems. It never holds your text. It never leaves your computer unless you send it. To find it, select **View Logs** after the version number.
 - While it runs, the app uses temporary working files in your system's temporary folder. They hold none of your saved styles. They are normally removed when the app closes.
 - The website is separate from the app. Its demo sets your text in your browser and does not send it. The website makes one outside request, to GitHub (api.github.com), to find the latest release. GitHub can see your IP address when your browser makes this request. The website has no analytics or tracking.
 
@@ -297,7 +298,8 @@ The app checks for a new version only when you ask.
 1. At the top left of the window, after the version number, select **Report a Problem…**.
 2. The bug form opens on GitHub in your browser. The version and your system are already filled in.
 3. Describe what happened and how to make it happen again. Screenshots help.
-4. Select **Submit new issue**.
+4. Select **View Logs** after **Report a Problem…**. The `Quotical.log` file shows in Finder, File Explorer or the file manager. Drag it into the form. This step is optional.
+5. Select **Submit new issue**.
 
 You can also open the forms without the app:
 
@@ -331,6 +333,20 @@ Run all tests, Python and JavaScript:
 ```bash
 .venv/bin/python -m pytest
 ```
+
+Check that a build loads its files and window toolkit. It prints `Quotical vX.Y.Z` and exits 0, or lists what is missing and exits 1. The release workflow runs it on each build.
+
+```bash
+.venv/bin/python -m quotical --self-test
+```
+
+Run the end-to-end check. It opens the real window, makes quote, post and carousel images from made-up text, and checks the saved files, the data folder and the log. It writes only to a new temporary folder.
+
+```bash
+.venv/bin/python scripts/check_e2e.py --app ".venv/bin/python -m quotical"
+```
+
+For a build, pass the executable or the `.app` to `--app`.
 
 </details>
 
