@@ -123,16 +123,29 @@ You can run this instead:
 #### Quote text
 
 - To emphasise words, put stars around them: `the *best* time`. The style sets the emphasis to italic, bold or colour.
+- Put two stars around words for bold: `**these words**`. Put two underscores around words to underline them: `__these words__`.
 - Quote marks around the whole pasted text are removed. The style adds its own quote mark.
 - Straight quotes, `--` and `...` change to typographic characters.
 - A line break stays in the image. A blank line adds a gap.
 
 **Note:** The bundled fonts contain Latin characters only. Other alphabets use the fonts installed on your computer, so they can look different on another computer.
 
+### Bold, italic and underline
+
+1. Select words in the text.
+2. Under **Style and highlight**, select **B** for bold, **I** for italic or **U** for underline. You can also press Ctrl+B, Ctrl+I or Ctrl+U (⌘B, ⌘I or ⌘U on a Mac).
+
+The app adds marks around the words: `**bold**`, `*italic*` or `__underline__`. To remove a style, select the words and select the same button again.
+
+- In **Single image**, **I** adds stars, so the words follow the style's **\*Stars\* style** setting: italic, bold or colour.
+- In **Carousel**, the buttons work in **Title**, **Subtitle** and **Article**. They apply to the field you used last.
+- The buttons also work in **Post**.
+- Styles and highlights can be used on the same words.
+
 ### Highlight words
 
 1. Select words in **Quote**.
-2. Under **Highlight**, select a colour: yellow, green, blue, pink, orange or red. To use another colour, select the custom colour box.
+2. Under **Style and highlight**, select a colour: yellow, green, blue, pink, orange or red. To use another colour, select the custom colour box.
 
 The app adds a mark to the text, such as `[yellow: these words]` or `[#7fd1ae: these words]`. You can also type a mark or delete it. The mark does not appear in the image.
 
@@ -168,7 +181,7 @@ The app adds a mark to the text, such as `[yellow: these words]` or `[#7fd1ae: t
 
 - A blank line starts a new paragraph. Single line breaks join into one paragraph.
 - To keep each line break, for a poem or a list, select **Keep line breaks**.
-- Put one star around words for italic: `*these words*`. Put two stars around words for bold: `**these words**`. Three stars make bold italic.
+- Put one star around words for italic: `*these words*`. Put two stars around words for bold: `**these words**`. Three stars make bold italic. Put two underscores around words to underline them: `__these words__`. Or use the **B**, **I** and **U** buttons.
 - A star without a partner stays in the text, such as `5 * 3`.
 - Straight quotes, `--` and `...` change to typographic characters.
 
@@ -227,7 +240,7 @@ To change the layout of any style, use **Post layout** under **Layout** in the *
 #### Post text
 
 - Line breaks stay in the image. A blank line adds a gap.
-- Put one star around words for italic: `*these words*`. Put two stars around words for bold: `**these words**`.
+- Put one star around words for italic: `*these words*`. Put two stars around words for bold: `**these words**`. Put two underscores around words to underline them: `__these words__`.
 - Long text shrinks to fit the image. The caption below the preview shows when the text was reduced.
 - Straight quotes, `--` and `...` change to typographic characters.
 

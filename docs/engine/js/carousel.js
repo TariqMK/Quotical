@@ -267,10 +267,8 @@ export async function ensureCarouselFonts(style) {
   const sample = "Aa“—";
   const spec = (part) => textSpec(part);
   const needed = [
-    lookFont(spec(style.title), "", 40),
-    lookFont(spec(style.title), "b", 40),
-    lookFont(spec(style.title), "i", 40),
-    lookFont(spec(style.subtitle), "", 40),
+    ...["", "b", "i", "bi"].map((look) => lookFont(spec(style.title), look, 40)),
+    ...["", "b", "i", "bi"].map((look) => lookFont(spec(style.subtitle), look, 40)),
     ...["", "b", "i", "bi"].map((look) => lookFont(spec(style.body), look, 40)),
     fontString(style.pageNumber.font, 400, false, 40),
     ...textureFonts(style.texture),

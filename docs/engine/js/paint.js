@@ -17,23 +17,20 @@ export function fontString(family, weight, italic, size) {
   return `${slant}${clamped} ${size}px "${family}", ${FALLBACK}`;
 }
 
-export function emphasisFont(q, size) {
-  if (q.emphasis === "italic") return fontString(q.font, q.weight, !q.italic, size);
-  if (q.emphasis === "bold") return fontString(q.font, Math.min(900, q.weight + 300), q.italic, size);
-  return fontString(q.font, q.weight, q.italic, size);
-}
-
-// A part's look: "" for plain text, "em" for a quote's *emphasis*, or "b", "i" or "bi" for the
-// bold and italic of article text. Quote parts carry em: true instead of a look.
-export const lookOf = (part) => part.look ?? (part.em ? "em" : "");
+// A part's look: letters for each kind of emphasis. "b" is bold, "i" is italic, and "e" is a
+// quote's *emphasis*, which the style draws as italic, bold or colour. "" is plain text.
+export const lookOf = (part) => part.look ?? (part.em ? "e" : "");
 
 export function lookFont(q, look, size) {
-  if (look === "em") return emphasisFont(q, size);
-  if (!look) return fontString(q.font, q.weight, q.italic, size);
-  const weight = look.includes("b") ? Math.min(900, q.weight + 300) : q.weight;
-  const italic = look.includes("i") ? !q.italic : q.italic;
-  return fontString(q.font, weight, italic, size);
+  const emphasis = look.includes("e") ? q.emphasis : "";
+  const bold = look.includes("b") || emphasis === "bold";
+  const slanted = look.includes("i") || emphasis === "italic";
+  const weight = bold ? Math.min(900, q.weight + 300) : q.weight;
+  return fontString(q.font, weight, slanted ? !q.italic : q.italic, size);
 }
+
+// The colour of a run of text: a quote's *emphasis* can have its own colour.
+const inkOf = (run, q) => (run.look.includes("e") && q.emphasis === "color" ? q.emphasisColor : q.color);
 
 export function setSpacing(ctx, value) {
   if ("letterSpacing" in ctx) ctx.letterSpacing = value;
@@ -282,10 +279,11 @@ export function measureLine(ctx, line, x, size, spec) {
       const last = runs.at(-1);
       const joined = partIndex > 0;
       const look = lookOf(part);
-      if (last && last.look === look && last.hl === part.hl) {
+      const underline = !!part.u;
+      if (last && last.look === look && last.hl === part.hl && last.underline === underline) {
         last.text += (joined ? "" : " ") + cased(part.text);
       } else {
-        runs.push({ text: cased(part.text), look, hl: part.hl, spaced: !joined && wordIndex > 0 });
+        runs.push({ text: cased(part.text), look, hl: part.hl, underline, spaced: !joined && wordIndex > 0 });
       }
     });
   });
@@ -326,8 +324,11 @@ export function drawRuns(ctx, runs, y, size, spec) {
   ctx.textAlign = rtl ? "right" : "left";
   ctx.direction = rtl ? "rtl" : "ltr";
   const hasShadow = q.shadowBlur > 0 || q.shadowY !== 0;
-  for (const run of runs) {
-    const ink = run.look === "em" && q.emphasis === "color" ? q.emphasisColor : q.color;
+  // The underline sits just below the baseline and grows with the text.
+  const lineY = y + size * 0.11;
+  const lineThickness = Math.max(1, size * 0.055);
+  runs.forEach((run, index) => {
+    const ink = inkOf(run, q);
     ctx.font = run.font;
     ctx.fillStyle = run.hl ? readableInk(run.hl, ink) : ink;
     // A text shadow would smudge the flat band, so highlighted text has none.
@@ -336,7 +337,13 @@ export function drawRuns(ctx, runs, y, size, spec) {
     ctx.shadowBlur = shadowed ? q.shadowBlur * u : 0;
     ctx.shadowOffsetY = shadowed ? q.shadowY * u : 0;
     ctx.fillText(run.text, rtl ? run.x + run.width : run.x, y);
-  }
+    if (run.underline) {
+      // The line carries on under the space when the next run is underlined too.
+      const next = runs[index + 1];
+      const right = next?.underline ? next.x : run.x + run.width;
+      ctx.fillRect(run.x, lineY, right - run.x, lineThickness);
+    }
+  });
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;

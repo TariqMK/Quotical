@@ -330,10 +330,57 @@ dialog p.update-headline {
 }
 
 .highlight-row {
+  display: grid;
+  gap: 8px;
+}
+
+.highlight-swatches {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 28px;
+}
+
+/* Bold, italic and underline buttons, each drawn in the style it applies. */
+.emphasis-row {
+  display: flex;
+  gap: 4px;
+}
+
+.emphasis-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  font: 15px/1 Georgia, "Times New Roman", serif;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), transform 120ms var(--ease);
+}
+
+.emphasis-button:hover {
+  background: var(--line);
+}
+
+.emphasis-button:active {
+  transform: scale(0.94);
+}
+
+.emphasis-b {
+  font-weight: 700;
+}
+
+.emphasis-i {
+  font-style: italic;
+}
+
+.emphasis-u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .highlight-swatch {
@@ -357,7 +404,7 @@ input[type="color"].highlight-custom {
   border-radius: 6px;
 }
 
-.highlight-row .link {
+.highlight-swatches .link {
   margin-left: auto;
 }
 

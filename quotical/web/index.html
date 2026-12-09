@@ -37,7 +37,7 @@
           <label class="field">
             <span class="field-label">Quote</span>
             <textarea id="quote" rows="9" spellcheck="true" placeholder="Paste your text here"></textarea>
-            <span class="hint">Put *stars* around words to emphasise them</span>
+            <span class="hint">*Stars* emphasise, **two stars** make bold, __two underscores__ underline</span>
           </label>
         </div>
         <div class="mode-fields" id="fields-carousel" hidden>
@@ -56,7 +56,7 @@
               <button class="link" id="insert-break" type="button">Insert slide break</button>
               <button class="link" id="open-text" type="button">Open text file</button>
             </div>
-            <span class="hint">*Stars* for italic, **two stars** for bold</span>
+            <span class="hint">*Stars* for italic, **two stars** for bold, __two underscores__ for underline</span>
           </div>
           <label class="check">
             <input id="keep-breaks" type="checkbox" />
@@ -94,12 +94,15 @@
           <label class="field">
             <span class="field-label">Post</span>
             <textarea id="post-text" rows="8" spellcheck="true" placeholder="Paste your post here"></textarea>
-            <span class="hint">Line breaks stay. *Stars* for italic, **two stars** for bold</span>
+            <span class="hint">Line breaks stay. *Stars* for italic, **two stars** for bold, __two underscores__ for underline</span>
           </label>
         </div>
         <div class="field">
-          <span class="field-label" id="highlight-label">Highlight</span>
-          <div class="highlight-row" id="highlights" role="group" aria-labelledby="highlight-label"></div>
+          <span class="field-label" id="highlight-label">Style and highlight</span>
+          <div class="highlight-row">
+            <div class="emphasis-row" id="emphasis" role="group" aria-label="Text style"></div>
+            <div class="highlight-swatches" id="highlights" role="group" aria-labelledby="highlight-label"></div>
+          </div>
           <span class="hint" id="highlight-hint">Select words in Quote, then select a colour</span>
         </div>
         <div class="mode-fields" id="fields-single-after">

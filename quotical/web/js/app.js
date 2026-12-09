@@ -11,7 +11,7 @@ import { POST_CATEGORIES, POST_PRESETS, withPostDefaults } from "./post-presets.
 import { CATEGORIES, PRESETS, mergeDeep, withDefaults } from "./presets.js";
 import { ensureFonts, renderQuote } from "./render.js";
 import { DEFAULT_MODE, buildSavedState, readSavedState } from "./state.js";
-import { HIGHLIGHTS, SLIDE_MARK, applyHighlight, cleanLine, stripHighlights, suggestFilename } from "./text.js";
+import { HIGHLIGHTS, SLIDE_MARK, applyEmphasis, applyHighlight, cleanLine, stripHighlights, suggestFilename } from "./text.js";
 
 const SCALES = [1, 2, 3];
 const FORMATS = [["png", "PNG"], ["jpg", "JPG"]];
@@ -72,7 +72,7 @@ const MODES = {
     fields: { quote: "quote", author: "author", source: "source" },
     highlightFields: ["quote"],
     panels: ["fields-single", "fields-single-after"],
-    highlightHint: "Select words in Quote, then select a colour",
+    highlightHint: "Select words in Quote, then select a style or colour",
     actions: { copy: "Copy image", save: "Save image" },
     defaults: {
       quote: "Paste your own *words* and make them look like they matter.",
@@ -99,7 +99,7 @@ const MODES = {
     fields: { title: "carousel-title", subtitle: "carousel-subtitle", text: "article" },
     highlightFields: ["article", "carousel-title", "carousel-subtitle"],
     panels: ["fields-carousel"],
-    highlightHint: "Select words, then select a colour",
+    highlightHint: "Select words, then select a style or colour",
     actions: { copy: "Copy slide", save: "Save slide" },
     defaults: {
       title: "Five habits of clear writing",
@@ -131,7 +131,7 @@ const MODES = {
     fields: { name: "post-name", handle: "post-handle", date: "post-date", text: "post-text" },
     highlightFields: ["post-text"],
     panels: ["fields-post", "fields-post-after"],
-    highlightHint: "Select words in Post, then select a colour",
+    highlightHint: "Select words in Post, then select a style or colour",
     actions: { copy: "Copy image", save: "Save image" },
     defaults: {
       name: "Alex Rivera",
@@ -421,7 +421,7 @@ async function saveAllSlides() {
     renderSlide(canvas.getContext("2d"), layout, index, scale);
     return canvas;
   };
-  const folderName = cleanLine(stripHighlights(state().title)).replace(/\*/g, "").trim() || slideBase();
+  const folderName = cleanLine(stripHighlights(state().title)).replace(/\*|__/g, "").trim() || slideBase();
   let folder;
   try {
     folder = await bridge.chooseExportFolder(folderName);
@@ -492,6 +492,55 @@ function highlightSelection(color) {
   replaceFieldText(field, result.text);
   // The selection stays on the words, so another colour can be tried straight away.
   field.setSelectionRange(result.start, result.end);
+}
+
+// Turns bold ("b"), italic ("i") or underline ("u") on or off for the words selected in the last
+// text field used. In a quote, italic is the *stars* emphasis, which the style can draw as bold
+// or colour instead, and marks pair within one line.
+function emphasiseSelection(kind) {
+  const field = $(lastHighlightField[mode]);
+  const scope = mode === "single" ? "line" : "block";
+  const result = applyEmphasis(field.value, field.selectionStart, field.selectionEnd, kind, { scope });
+  if (!result) {
+    setStatus("Select words first");
+    return;
+  }
+  setStatus("");
+  replaceFieldText(field, result.text);
+  field.setSelectionRange(result.start, result.end);
+}
+
+const EMPHASIS_BUTTONS = [
+  ["b", "Bold", "B"],
+  ["i", "Italic", "I"],
+  ["u", "Underline", "U"],
+];
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+
+function renderEmphasisButtons() {
+  const buttons = EMPHASIS_BUTTONS.map(([kind, name, letter]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `emphasis-button emphasis-${kind}`;
+    button.dataset.kind = kind;
+    button.textContent = letter;
+    button.setAttribute("aria-label", name);
+    // The selection in the text field must stay in place while the button is pressed.
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => emphasiseSelection(kind));
+    return button;
+  });
+  $("emphasis").replaceChildren(...buttons);
+  updateEmphasisTitles();
+}
+
+// In a quote, the italic button adds *stars*, which follow the style's *Stars* style setting.
+function updateEmphasisTitles() {
+  for (const button of $("emphasis").children) {
+    const [, name, letter] = EMPHASIS_BUTTONS.find(([kind]) => kind === button.dataset.kind);
+    const note = mode === "single" && button.dataset.kind === "i" ? ", drawn in the *Stars* style" : "";
+    button.title = `${name} (${SHORTCUT}${letter})${note}`;
+  }
 }
 
 // Replaces all text in a field. insertText keeps Ctrl+Z working and sends the input event.
@@ -1084,6 +1133,7 @@ function renderMode() {
   $("slide-bar").hidden = !carousel;
   if (!carousel) $("filmstrip").replaceChildren();
   $("highlight-hint").textContent = config().highlightHint;
+  updateEmphasisTitles();
   $("copy-image").textContent = config().actions.copy;
   $("save-image").textContent = config().actions.save;
   // In Carousel, Save all slides is the main action and Save slide is a second choice.
@@ -1105,6 +1155,14 @@ function bindEvents() {
     for (const id of modeConfig.highlightFields) {
       $(id).addEventListener("focus", () => {
         lastHighlightField[name] = id;
+      });
+      // Ctrl+B, Ctrl+I and Ctrl+U (Cmd on a Mac) style the selected words.
+      $(id).addEventListener("keydown", (event) => {
+        const kind = { b: "b", i: "i", u: "u" }[event.key.toLowerCase()];
+        if (!kind || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+        event.preventDefault();
+        lastHighlightField[name] = id;
+        emphasiseSelection(kind);
       });
     }
   }
@@ -1229,6 +1287,7 @@ async function start() {
   work.carousel = freshWork("carousel");
   work.post = freshWork("post");
   bindEvents();
+  renderEmphasisButtons();
   renderHighlights();
   showTab("styles");
   renderAll(); // Show the window content straight away, then restore saved work.

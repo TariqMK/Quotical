@@ -3,9 +3,9 @@
 
 import {
   drawRuns,
-  emphasisFont,
   textureFonts,
   fontString,
+  lookFont,
   measureLine,
   measureParagraphs,
   paintBackground,
@@ -27,8 +27,8 @@ export async function ensureFonts(style) {
   const q = style.quote;
   const sample = "Aa“—";
   const needed = [
-    fontString(q.font, q.weight, q.italic, 40),
-    emphasisFont(q, 40),
+    // Plain, *emphasis*, **bold** and both.
+    ...["", "e", "b", "eb"].map((look) => lookFont(q, look, 40)),
     fontString(style.mark.font, 400, false, 40),
     fontString(style.author.font, style.author.weight, style.author.italic, 40),
     fontString(style.source.font, style.source.weight, style.source.italic, 40),

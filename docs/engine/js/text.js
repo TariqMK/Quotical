@@ -138,8 +138,10 @@ export function applyHighlight(text, rawStart, rawEnd, color) {
   return encodeHighlights(plain, colors, start, end);
 }
 
-// Returns paragraphs as arrays of words, each with {text, em, hl} parts, where hl is a highlight
-// colour or null. A blank line sets paragraph.gap to true.
+// Returns paragraphs as arrays of words, each with {text, em, look, u, hl} parts. em is true for
+// a quote's *emphasis*, which the style draws as italic, bold or colour. look holds "e" for that
+// emphasis and "b" for **bold**. u is true for __underlined__ words. hl is a highlight colour or
+// null. A blank line sets paragraph.gap to true.
 export function parseParagraphs(text) {
   const paragraphs = [];
   let gapBefore = false;
@@ -150,16 +152,18 @@ export function parseParagraphs(text) {
     }
     const words = [];
     const { plain, colors } = decodeHighlights(line);
+    const toggles = emphasisToggles(plain);
     let em = false;
+    let bold = false;
+    let underline = false;
     let hl = null;
-    // A lone * with no partner stays as a literal character.
-    const stars = (plain.match(/\*/g) || []).length;
-    const usable = stars - (stars % 2);
-    let seen = 0;
     let wordText = "";
     let parts = [];
     const endPart = () => {
-      if (wordText) parts.push({ text: wordText, em, hl });
+      if (wordText) {
+        const look = (em ? "e" : "") + (bold ? "b" : "");
+        parts.push({ text: wordText, em, look, u: underline, hl });
+      }
       wordText = "";
     };
     const endWord = () => {
@@ -167,22 +171,24 @@ export function parseParagraphs(text) {
       if (parts.length) words.push({ parts, text: parts.map((p) => p.text).join("") });
       parts = [];
     };
-    let index = 0;
-    for (const char of plain) {
-      if (/\s/.test(char)) {
-        endWord();
-      } else if (char === "*" && seen < usable) {
-        seen += 1;
+    for (let i = 0; i < plain.length; i += 1) {
+      const char = plain[i];
+      const toggle = toggles.get(i);
+      if (toggle) {
         endPart();
-        em = !em;
+        if (toggle === "i") em = !em;
+        else if (toggle === "b") bold = !bold;
+        else underline = !underline;
+        i += MARKERS[toggle].length - 1;
+      } else if (/\s/.test(char)) {
+        endWord();
       } else {
-        if (colors[index] !== hl) {
+        if (colors[i] !== hl) {
           endPart();
-          hl = colors[index];
+          hl = colors[i];
         }
         wordText += char;
       }
-      index += char.length;
     }
     endWord();
     if (words.length) {
@@ -248,33 +254,155 @@ export function splitSlides(text) {
     .map((section) => section.trim());
 }
 
-// Finds the characters that switch bold (**) and italic (*) on and off. A star with no partner
-// stays as a literal character. Returns a Map from position to the number of stars it uses.
-function emphasisToggles(plain) {
-  const toggles = new Map();
+// The text marks for each kind of emphasis: b for **bold**, i for *italic* (a quote's *emphasis*)
+// and u for __underline__.
+const MARKERS = { b: "**", i: "*", u: "__" };
+
+// Finds where pairs of a two-character mark (** or __) start. A mark with no partner stays as
+// literal characters. Returns the start positions in use and the one left unpaired, or -1.
+function pairedDoubles(plain, char) {
   const doubles = [];
   for (let i = 0; i < plain.length - 1; i += 1) {
-    if (plain[i] === "*" && plain[i + 1] === "*") {
+    if (plain[i] === char && plain[i + 1] === char) {
       doubles.push(i);
       i += 1;
     }
   }
-  // A pair of stars with no partner stays as two literal stars.
   const unpaired = doubles.length % 2 ? doubles.pop() : -1;
-  doubles.forEach((i) => toggles.set(i, 2));
+  return { doubles, unpaired };
+}
+
+// Finds the characters that switch bold (**), italic (*) and underline (__) on and off. A mark
+// with no partner stays as literal characters. Returns a Map from position to "b", "i" or "u".
+function emphasisToggles(plain) {
+  const toggles = new Map();
+  const bold = pairedDoubles(plain, "*");
+  bold.doubles.forEach((i) => toggles.set(i, "b"));
+  pairedDoubles(plain, "_").doubles.forEach((i) => toggles.set(i, "u"));
   const singles = [];
   for (let i = 0; i < plain.length; i += 1) {
-    if (toggles.has(i) || i === unpaired) i += 1;
+    if (toggles.get(i) === "b" || i === bold.unpaired) i += 1;
     else if (plain[i] === "*") singles.push(i);
   }
   if (singles.length % 2) singles.pop();
-  singles.forEach((i) => toggles.set(i, 1));
+  singles.forEach((i) => toggles.set(i, "i"));
   return toggles;
 }
 
-// Returns paragraphs of words, each word with {text, look, hl} parts. look is "", "b", "i" or
-// "bi". A blank line starts a new block and sets gap. Inside a block, single line breaks join
-// into one paragraph, unless keepLineBreaks is true: then each line is its own paragraph with
+// The stretches of text that emphasis marks pair within: one line of a quote, or one block of
+// an article (lines up to a blank line). Returns [start, end] ranges.
+function emphasisScopes(plain, scope) {
+  const separator = scope === "line" ? /\n/g : /\n[^\S\n]*\n\s*/g;
+  const ranges = [];
+  let start = 0;
+  for (const match of plain.matchAll(separator)) {
+    ranges.push([start, match.index]);
+    start = match.index + match[0].length;
+  }
+  ranges.push([start, plain.length]);
+  return ranges;
+}
+
+// Turns bold, italic or underline on for the selected raw range, or off when every selected
+// word already has it. kind is "b", "i" or "u". scope is "line" for a quote, where marks pair
+// within one line, or "block" for article text. Highlights are kept. Returns the new text and
+// the range to select, or null when the selection holds no words.
+export function applyEmphasis(text, rawStart, rawEnd, kind, { scope = "block" } = {}) {
+  const decoded = decodeHighlights(text);
+  const source = decoded.plain;
+
+  // Take the marks out, noting the emphasis and colour of each character that stays.
+  let plain = "";
+  const colors = [];
+  const looks = [];
+  const toPlain = new Array(source.length + 1);
+  const toggleAt = new Map();
+  for (const [from, to] of emphasisScopes(source, scope)) {
+    for (const [i, kind] of emphasisToggles(source.slice(from, to))) toggleAt.set(from + i, kind);
+  }
+  // Marks pair up within each scope, so every kind is off again where a scope ends.
+  const on = { b: false, i: false, u: false };
+  for (let i = 0; i < source.length; i += 1) {
+    toPlain[i] = plain.length;
+    const toggle = toggleAt.get(i);
+    if (toggle) {
+      on[toggle] = !on[toggle];
+      for (let k = 1; k < MARKERS[toggle].length; k += 1) toPlain[i + k] = plain.length;
+      i += MARKERS[toggle].length - 1;
+      continue;
+    }
+    plain += source[i];
+    colors.push(decoded.colors[i]);
+    looks.push({ ...on });
+  }
+  toPlain[source.length] = plain.length;
+
+  const clamp = (n) => Math.min(text.length, Math.max(0, n));
+  let start = toPlain[decoded.toPlain[clamp(rawStart)]];
+  let end = toPlain[decoded.toPlain[clamp(rawEnd)]];
+  while (start < end && /\s/.test(plain[start])) start += 1;
+  while (end > start && /\s/.test(plain[end - 1])) end -= 1;
+  if (start >= end) return null;
+
+  const words = [];
+  for (let i = start; i < end; i += 1) if (!/\s/.test(plain[i])) words.push(i);
+  const turnOn = !words.every((i) => looks[i][kind]);
+  for (let i = start; i < end; i += 1) looks[i][kind] = turnOn;
+
+  // Write the marks back. They open just before the first character that needs them and close
+  // straight after the last one, before any spaces, and every mark closes at a line end.
+  const ORDER = ["u", "b", "i"];
+  let out = "";
+  const outColors = [];
+  const open = { b: false, i: false, u: false };
+  let lastEnd = 0;
+  let lastColor = null;
+  let rawSelStart = 0;
+  let rawSelEnd = null;
+  const closeAt = (want) => {
+    const closers = [...ORDER].reverse().filter((k) => open[k] && !want[k]);
+    if (!closers.length) return;
+    const marks = closers.map((k) => MARKERS[k]).join("");
+    out = out.slice(0, lastEnd) + marks + out.slice(lastEnd);
+    outColors.splice(lastEnd, 0, ...Array(marks.length).fill(lastColor));
+    if (rawSelEnd !== null && rawSelEnd === lastEnd) rawSelEnd += marks.length;
+    lastEnd += marks.length;
+    closers.forEach((k) => (open[k] = false));
+  };
+  const none = { b: false, i: false, u: false };
+  for (let i = 0; i <= plain.length; i += 1) {
+    const char = plain[i];
+    if (i === plain.length || char === "\n") {
+      closeAt(none);
+      if (i === plain.length) break;
+      out += char;
+      outColors.push(colors[i]);
+    } else if (/\s/.test(char)) {
+      out += char;
+      outColors.push(colors[i]);
+    } else {
+      closeAt(looks[i]);
+      if (i === start) rawSelStart = out.length;
+      for (const k of ORDER) {
+        if (looks[i][k] && !open[k]) {
+          out += MARKERS[k];
+          outColors.push(...Array(MARKERS[k].length).fill(colors[i]));
+          open[k] = true;
+        }
+      }
+      out += char;
+      outColors.push(colors[i]);
+      lastEnd = out.length;
+      lastColor = colors[i];
+      if (i === end - 1) rawSelEnd = out.length;
+    }
+  }
+  return encodeHighlights(out, outColors, rawSelStart, rawSelEnd);
+}
+
+// Returns paragraphs of words, each word with {text, look, u, hl} parts. look is "", "b", "i" or
+// "bi", and u is true for __underlined__ words. A blank line starts a new block and sets gap.
+// Inside a block, single line breaks join into one paragraph, unless keepLineBreaks is true: then each line is its own paragraph with
 // the same block number, so a stanza stays together.
 export function parseArticle(text, { keepLineBreaks = false } = {}) {
   const paragraphs = [];
@@ -285,13 +413,14 @@ export function parseArticle(text, { keepLineBreaks = false } = {}) {
     const toggles = emphasisToggles(plain);
     let bold = false;
     let italic = false;
+    let underline = false;
     let hl = null;
     let words = [];
     let parts = [];
     let wordText = "";
     const look = () => (bold ? "b" : "") + (italic ? "i" : "");
     const endPart = () => {
-      if (wordText) parts.push({ text: wordText, look: look(), hl });
+      if (wordText) parts.push({ text: wordText, look: look(), u: underline, hl });
       wordText = "";
     };
     const endWord = () => {
@@ -309,12 +438,13 @@ export function parseArticle(text, { keepLineBreaks = false } = {}) {
     };
     for (let i = 0; i < plain.length; i += 1) {
       const char = plain[i];
-      const stars = toggles.get(i);
-      if (stars) {
+      const toggle = toggles.get(i);
+      if (toggle) {
         endPart();
-        if (stars === 2) bold = !bold;
-        else italic = !italic;
-        i += stars - 1;
+        if (toggle === "b") bold = !bold;
+        else if (toggle === "i") italic = !italic;
+        else underline = !underline;
+        i += MARKERS[toggle].length - 1;
       } else if (char === "\n") {
         endParagraph();
       } else if (/\s/.test(char)) {
