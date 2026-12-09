@@ -139,6 +139,14 @@ window.pywebview = { api: {
   save_export_image: async () => null,
   open_text_file: async () => null,
   open_image_file: async () => null,
+  check_for_updates: async () => ({ error: "Not checked in screenshots." }),
+  open_release_page: async () => null,
+  report_problem: async () => null,
+  view_logs: async () => ({ ok: true }),
+  file_manager_name: async () => "Finder",
+  log_event: async () => null,
+  check_texts: async () => null,
+  finish_check: async () => null,
 } };
 """.replace("VERSION", json.dumps(SHOWN_VERSION))
 FAKE_API = FAKE_API.replace("CAROUSEL_STYLES", json.dumps(SAMPLE_CAROUSEL_STYLES))
