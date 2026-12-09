@@ -373,6 +373,49 @@ input::placeholder {
   color: var(--text-3);
 }
 
+/* Bold, italic and underline buttons, each drawn in the style it applies. */
+.emphasis-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.emphasis-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  font: 15px/1 Georgia, "Times New Roman", serif;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), transform 150ms var(--ease);
+}
+
+.emphasis-button:hover {
+  background: var(--line);
+}
+
+.emphasis-button:active {
+  transform: scale(0.94);
+}
+
+.emphasis-b {
+  font-weight: 700;
+}
+
+.emphasis-i {
+  font-style: italic;
+}
+
+.emphasis-u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .highlight-row {
   display: flex;
   align-items: center;

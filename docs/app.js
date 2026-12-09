@@ -7,7 +7,7 @@ import { ensurePostFonts, renderPost } from "./engine/js/post.js";
 import { POST_CATEGORIES, POST_PRESETS, withPostDefaults } from "./engine/js/post-presets.js";
 import { CATEGORIES, PRESETS, mergeDeep, withDefaults } from "./engine/js/presets.js";
 import { ensureFonts, renderQuote } from "./engine/js/render.js";
-import { HIGHLIGHTS, applyHighlight } from "./engine/js/text.js";
+import { HIGHLIGHTS, applyEmphasis, applyHighlight } from "./engine/js/text.js";
 
 const REPO = "TariqMK/Quotical";
 const ASSET = { windows: /windows-x64\.exe$/i, macos: /macos-arm64\.zip$/i, linux: /linux-x64\.tar\.gz$/i };
@@ -37,9 +37,9 @@ const SIZE_PROOF_SCALE = 0.3;
 const EMPHASIS_SAMPLE = "Start with the *best* line";
 const HIGHLIGHT_SAMPLE = "Start with the [yellow: best] line";
 const HIGHLIGHT_HINTS = {
-  single: "Select words in Quote, then select a colour",
-  carousel: "Select words, then select a colour",
-  post: "Select words in Post, then select a colour",
+  single: "Select words in Quote, then select a style or colour",
+  carousel: "Select words, then select a style or colour",
+  post: "Select words in Post, then select a style or colour",
 };
 const EMPHASIS_KINDS = [
   { name: "Italic", overrides: { emphasis: "italic" } },
@@ -330,6 +330,43 @@ function highlightSelection(color) {
   }
   // The selection stays on the words, so another colour can be tried straight away.
   field.setSelectionRange(result.start, result.end);
+}
+
+// Turns bold ("b"), italic ("i") or underline ("u") on or off for the selected words. In a quote,
+// italic is the *stars* emphasis, and marks pair within one line.
+function emphasiseSelection(kind) {
+  const field = $(lastField[state.mode]);
+  const scope = state.mode === "single" ? "line" : "block";
+  const result = applyEmphasis(field.value, field.selectionStart, field.selectionEnd, kind, { scope });
+  $("highlight-hint").textContent = result ? HIGHLIGHT_HINTS[state.mode] : "Select words first";
+  if (!result) return;
+  field.focus();
+  field.select();
+  if (!document.execCommand("insertText", false, result.text)) {
+    field.value = result.text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  field.setSelectionRange(result.start, result.end);
+}
+
+const EMPHASIS_BUTTONS = [
+  ["b", "Bold", "B"],
+  ["i", "Italic", "I"],
+  ["u", "Underline", "U"],
+];
+
+function renderEmphasisButtons() {
+  const buttons = EMPHASIS_BUTTONS.map(([kind, name, letter]) => {
+    const button = el("button", `emphasis-button emphasis-${kind}`, letter);
+    button.type = "button";
+    button.title = name;
+    button.setAttribute("aria-label", name);
+    // The selection in the text field must stay in place while the button is pressed.
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => emphasiseSelection(kind));
+    return button;
+  });
+  $("emphasis-buttons").replaceChildren(...buttons);
 }
 
 function renderHighlights() {
@@ -699,6 +736,7 @@ function setUpDownloads() {
 function start() {
   bindWords();
   bindCarousel();
+  renderEmphasisButtons();
   renderHighlights();
   renderSizes();
   renderFilters();

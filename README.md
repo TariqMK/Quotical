@@ -35,9 +35,9 @@ A long article becomes a numbered set of slides. The text splits into slides aut
 
 Your words look like a social media post. Each post shows your picture or initials, name, handle, verified badge and date. There are 10 post styles in 4 layouts: Short post, Work post, Thread post and Photo post. The images show no platform logos.
 
-### Highlights
+### Highlights and text styles
 
-The words that matter stand out. Put a band behind selected words in 6 preset colours or a custom colour. The text stays readable on the band. To mark every line, like a highlighter pen on a book page, use the **Highlighted page** style.
+The words that matter stand out. Make selected words bold, italic or underlined with one button. Put a band behind selected words in 6 preset colours or a custom colour. The text stays readable on the band. To mark every line, like a highlighter pen on a book page, use the **Highlighted page** style.
 
 ### Fine-tune and custom styles
 
@@ -46,7 +46,7 @@ The words that matter stand out. Put a band behind selected words in 6 preset co
   <img src="assets/screenshots/fine-tune-light.png" alt="The Fine-tune tab open beside the Sunset poster style, with controls for font, weight, colour, size and spacing" width="840">
 </picture>
 
-Any style can become your own. Change the text, background, frame and layout in each mode. Backgrounds include paper grain and a book page with faint text showing through. Save the result under **My styles**, then update or delete it later.
+Any style can become your own. Change the text, background, frame and layout in each mode. Drag a slider, or type an exact value in the box beside it. Backgrounds include paper grain and a book page with faint text showing through. Save the result under **My styles**, then update or delete it later.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/my-styles-dark.png">
