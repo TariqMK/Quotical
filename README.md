@@ -259,6 +259,8 @@ Each mode saves at 3 export scales: 1x, 2x and 3x. In **Single image** and **Pos
 
 The style appears under **My styles**. Each mode has its own list of custom styles.
 
+- To set an exact number, type it in the box beside a slider, then press Enter. You can also use the small up and down arrows beside the box, or the arrow keys. Hold Shift to change the value by ten steps at a time. A typed value stays within the slider's range.
+
 - To save more changes to a custom style, select **Update**.
 - To undo changes since the last save, select **Reset**.
 

@@ -299,6 +299,99 @@ function formatNumber(value, step) {
   return Number(value).toFixed(decimals);
 }
 
+// Rounds to the number of decimals the step shows, so 0.1 + 0.2 does not become 0.30000000000000004.
+function roundToStep(value, step) {
+  return Number(formatNumber(value, step));
+}
+
+// A number box with small up and down buttons, shown beside a slider. Typed values are kept
+// within min and max but not snapped to the step, so a margin with step 2 can still be 35.
+// The arrow keys step the value; Shift steps ten times as far. Holding a button repeats.
+function buildNumber(value, { min, max, step }, onChange) {
+  const wrap = document.createElement("div");
+  wrap.className = "control-number";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "decimal";
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  let current = Number(value);
+
+  const show = (next) => {
+    current = next;
+    input.value = formatNumber(next, step);
+  };
+  const set = (next) => {
+    const clamped = Math.min(max, Math.max(min, roundToStep(next, step)));
+    const changed = clamped !== current;
+    show(clamped);
+    if (changed) onChange(clamped);
+  };
+  const nudge = (direction, times = 1) => set(current + direction * step * times);
+
+  input.addEventListener("change", () => {
+    const typed = Number(input.value.trim().replace(",", "."));
+    if (input.value.trim() === "" || !Number.isFinite(typed)) show(current);
+    else set(typed);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      nudge(event.key === "ArrowUp" ? 1 : -1, event.shiftKey ? 10 : 1);
+    } else if (event.key === "Enter") {
+      input.blur();
+    } else if (event.key === "Escape") {
+      show(current);
+      input.blur();
+    }
+  });
+  input.addEventListener("focus", () => input.select());
+
+  const arrows = document.createElement("div");
+  arrows.className = "control-steppers";
+  for (const [direction, name, path] of [
+    [1, "Increase", "M3 6.5 6 3.5 9 6.5"],
+    [-1, "Decrease", "M3 4.5 6 7.5 9 4.5"],
+  ]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.tabIndex = -1;
+    button.setAttribute("aria-label", name);
+    button.innerHTML = `<svg viewBox="0 0 12 11" aria-hidden="true"><path d="${path}"/></svg>`;
+    let timer = null;
+    const stop = () => {
+      clearTimeout(timer);
+      timer = null;
+    };
+    button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      // Stops the surrounding label from moving focus to the slider.
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      nudge(direction, event.shiftKey ? 10 : 1);
+      const repeat = (delay) => {
+        timer = setTimeout(() => {
+          // The pane is rebuilt when a value changes which controls show.
+          if (!button.isConnected) return stop();
+          nudge(direction, event.shiftKey ? 10 : 1);
+          repeat(Math.max(40, delay * 0.8));
+        }, delay);
+      };
+      repeat(400);
+    });
+    button.addEventListener("pointerup", stop);
+    button.addEventListener("pointercancel", stop);
+    button.addEventListener("lostpointercapture", stop);
+    // The label would otherwise pass the click on to the slider.
+    button.addEventListener("click", (event) => event.preventDefault());
+    arrows.append(button);
+  }
+
+  show(current);
+  wrap.append(input, arrows);
+  return { wrap, input, show };
+}
+
 function buildFontSelect(value) {
   const select = document.createElement("select");
   const groups = new Map();
@@ -369,14 +462,17 @@ function buildControl(control, style, onChange) {
     range.max = max;
     range.step = control.step;
     range.value = value;
-    const output = document.createElement("output");
-    output.textContent = formatNumber(value, control.step);
-    range.addEventListener("input", () => {
-      output.textContent = formatNumber(range.value, control.step);
-      // Shadow and border values can change which controls show.
-      change(Number(range.value), control.path.startsWith("quote.shadow") || control.path === "card.borderWidth");
+    // Shadow and border values can change which controls show.
+    const structural = control.path.startsWith("quote.shadow") || control.path === "card.borderWidth";
+    const number = buildNumber(value, { min, max, step: control.step }, (next) => {
+      range.value = next;
+      change(next, structural);
     });
-    wrap.append(range, output);
+    range.addEventListener("input", () => {
+      number.show(Number(range.value));
+      change(Number(range.value), structural);
+    });
+    wrap.append(range, number.wrap);
     row.append(wrap);
   } else if (control.type === "toggle") {
     const box = document.createElement("input");
@@ -422,6 +518,7 @@ export function renderControls(container, style, onChange, groups = CONTROL_GROU
   );
   const scroll = container.scrollTop;
   const focusPath = document.activeElement?.closest?.("[data-path]")?.dataset.path;
+  const focusNumber = !!document.activeElement?.closest?.(".control-number");
   container.replaceChildren();
 
   for (const group of groups) {
@@ -442,6 +539,7 @@ export function renderControls(container, style, onChange, groups = CONTROL_GROU
   }
   container.scrollTop = scroll;
   if (focusPath) {
-    container.querySelector(`[data-path="${focusPath}"] select, [data-path="${focusPath}"] input`)?.focus();
+    const row = container.querySelector(`[data-path="${focusPath}"]`);
+    (focusNumber ? row?.querySelector(".control-number input") : row?.querySelector("select, input"))?.focus();
   }
 }

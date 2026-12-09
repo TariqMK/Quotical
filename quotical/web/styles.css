@@ -836,16 +836,86 @@ select {
 
 .control-range {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr) 62px;
   align-items: center;
   gap: 8px;
 }
 
-.control-range output {
-  color: var(--text-2);
+/* A number box with small up and down arrows beside each slider. */
+.control-number {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--control);
+  overflow: hidden;
+  transition: border-color 120ms var(--ease);
+}
+
+.control-number:hover {
+  border-color: var(--line-strong);
+}
+
+.control-number:focus-within {
+  border-color: var(--text-3);
+}
+
+.control-number input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 6px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.control-steppers {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border-left: 1px solid var(--line);
+}
+
+.control-steppers button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.control-steppers button + button {
+  border-top: 1px solid var(--line);
+}
+
+.control-steppers button:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.control-steppers button:active {
+  background: var(--line-strong);
+}
+
+.control-steppers svg {
+  width: 10px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 input[type="range"] {
