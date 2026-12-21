@@ -6,8 +6,11 @@ Nothing is downloaded, logged or stored.
 
 import json
 import re
+import ssl
 import urllib.error
 import urllib.request
+
+import truststore
 
 REPO = "TariqMK/Quotical"
 API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -35,6 +38,15 @@ def is_branch_build(text) -> bool:
     return bool(BRANCH_VERSION.fullmatch(str(text).strip()))
 
 
+def ssl_context() -> ssl.SSLContext:
+    """Check certificates with the operating system's own verifier, as a browser does.
+
+    Python's own check misses Windows root certificates that Windows has not downloaded yet,
+    and a built macOS app can have no certificate file at all. Use this for every HTTPS request.
+    """
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
 def fetch_latest(current: str, opener=urllib.request.urlopen) -> dict:
     """Ask GitHub for the latest published release and return its JSON object."""
     request = urllib.request.Request(
@@ -42,7 +54,7 @@ def fetch_latest(current: str, opener=urllib.request.urlopen) -> dict:
         headers={"User-Agent": f"Quotical/{current}", "Accept": "application/vnd.github+json"},
     )
     try:
-        with opener(request, timeout=TIMEOUT_SECONDS) as response:
+        with opener(request, timeout=TIMEOUT_SECONDS, context=ssl_context()) as response:
             body = response.read()
     except urllib.error.HTTPError as error:
         if error.code == 404:
@@ -55,6 +67,11 @@ def fetch_latest(current: str, opener=urllib.request.urlopen) -> dict:
             f"GitHub answered with error {error.code}. Try again later."
         ) from error
     except urllib.error.URLError as error:
+        if isinstance(error.reason, ssl.SSLCertVerificationError):
+            raise UpdateCheckError(
+                "Can't check GitHub's security certificate. Check the computer's date and time, "
+                "and any antivirus or VPN that inspects web traffic."
+            ) from error
         raise UpdateCheckError(
             f"Can't reach GitHub: {error.reason}. Check the internet connection."
         ) from error

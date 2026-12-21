@@ -11,7 +11,11 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
-dependencies = ["pywebview>=6.0"]
+dependencies = [
+    "pywebview>=6.0",
+    # Lets the operating system check HTTPS certificates. Python's own check fails on some PCs.
+    "truststore>=0.10",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "pyinstaller>=6.10"]

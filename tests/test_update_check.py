@@ -2,9 +2,11 @@
 
 import io
 import json
+import ssl
 import urllib.error
 
 import pytest
+import truststore
 
 from quotical.update_check import (
     API_URL,
@@ -35,9 +37,10 @@ def answer(body):
     """Return a stand-in for urlopen that records the request and gives back body."""
     seen = {}
 
-    def opener(request, timeout):
+    def opener(request, timeout, context=None):
         seen["request"] = request
         seen["timeout"] = timeout
+        seen["context"] = context
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         return FakeResponse(data)
 
@@ -46,7 +49,7 @@ def answer(body):
 
 
 def failing(error):
-    def opener(request, timeout):
+    def opener(request, timeout, context=None):
         raise error
 
     return opener
@@ -78,6 +81,15 @@ def test_one_request_to_github_with_only_the_two_headers():
         "accept": "application/vnd.github+json",
     }
     assert opener.seen["timeout"] == 10
+
+
+def test_the_operating_system_checks_the_certificate():
+    opener = answer(RELEASE)
+    check_for_updates("1.5.0", opener)
+    context = opener.seen["context"]
+    assert isinstance(context, truststore.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
 
 
 def test_a_newer_release_is_offered_with_its_page_and_notes():
@@ -120,6 +132,15 @@ def test_only_an_https_release_page_is_used(url):
         (
             urllib.error.URLError("no route to host"),
             "Can't reach GitHub: no route to host. Check the internet connection.",
+        ),
+        (
+            urllib.error.URLError(
+                ssl.SSLCertVerificationError(1, "unable to get issuer certificate")
+            ),
+            (
+                "Can't check GitHub's security certificate. Check the computer's date and time, "
+                "and any antivirus or VPN that inspects web traffic."
+            ),
         ),
         (
             TimeoutError("timed out"),

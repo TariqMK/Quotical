@@ -145,7 +145,7 @@ jobs:
         run: >
           python -m PyInstaller --noconfirm --clean ${{ matrix.mode }} --windowed
           ${{ matrix.icon }} ${{ matrix.extra }}
-          --name Quotical --paths . --copy-metadata pywebview
+          --name Quotical --paths . --copy-metadata pywebview --copy-metadata truststore
           --add-data "quotical/web:quotical/web"
           quotical/__main__.py
 

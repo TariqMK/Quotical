@@ -154,7 +154,10 @@ class Api:
         try:
             result = check_for_updates(__version__)
         except UpdateCheckError as error:
-            log.warning("Update check failed after %.1f s: %s", time.monotonic() - started, error)
+            log.warning(
+                "Update check failed after %.1f s: %s (cause: %s)",
+                time.monotonic() - started, error, error.__cause__,
+            )
             return {"error": str(error)}
         log.info(
             "Update check finished in %.1f s: latest %s, result %s",

@@ -317,6 +317,7 @@ The app checks for a new version only when you ask.
 
 - If a newer version is found, the version number changes colour until you close the app.
 - If the check fails, the message says why, such as no internet connection.
+- If the message says that Quotical can't check GitHub's security certificate, check the computer's date and time. Then check any antivirus or VPN that inspects web traffic.
 
 ### Report a problem
 
