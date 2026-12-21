@@ -34,6 +34,8 @@ const POST_THUMB = {
 };
 // A post picture is stored at this size, which keeps state.json small.
 const AVATAR_SIZE = 256;
+// Only a picture this window made itself is accepted from a saved file.
+const SAVED_AVATAR = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 const FILM_HEIGHT = 128; // Thumbnail canvases are drawn at 2x their 64 px display height.
 
 const SAMPLE_ARTICLE = `Clear writing is not a talent. It is a set of *small habits* that anyone can learn.
@@ -173,6 +175,8 @@ const filters = { single: "All", carousel: "All", post: "All" };
 const lastHighlightField = { single: "quote", carousel: "article", post: "post-text" };
 // The loaded post picture, kept so each redraw does not decode it again.
 let avatarImage = { src: "", image: null };
+// Saved post profiles: { id, name, handle, avatar }.
+let profiles = [];
 let carouselLayout = null;
 let renderToken = 0;
 let framePending = false;
@@ -671,6 +675,121 @@ function renderAvatar() {
   $("avatar-empty").hidden = !!src;
   $("remove-avatar").hidden = !src;
   $("choose-avatar").textContent = src ? "Change picture" : "Choose picture";
+  markProfiles();
+}
+
+// Post profiles
+
+async function loadProfiles() {
+  const saved = await bridge.listProfiles();
+  profiles = saved.map((profile) => ({
+    id: profile.id,
+    name: String(profile.name ?? ""),
+    handle: String(profile.handle ?? ""),
+    avatar: SAVED_AVATAR.test(profile.avatar) ? profile.avatar : "",
+  }));
+  renderProfiles();
+}
+
+function currentProfile() {
+  const { name, handle, avatar } = work.post;
+  return { name: name.trim(), handle: handle.trim(), avatar };
+}
+
+function renderProfiles() {
+  $("profiles").replaceChildren(
+    ...profiles.map((profile) => {
+      const label = profile.name || profile.handle;
+      const row = document.createElement("div");
+      row.className = "profile";
+      row.dataset.profileId = profile.id;
+      const use = document.createElement("button");
+      use.type = "button";
+      use.className = "profile-use";
+      const picture = document.createElement(profile.avatar ? "img" : "span");
+      picture.className = `avatar-preview${profile.avatar ? "" : " avatar-empty"}`;
+      if (profile.avatar) {
+        picture.src = profile.avatar;
+        picture.alt = "";
+      }
+      const text = document.createElement("span");
+      text.className = "profile-text";
+      const name = document.createElement("span");
+      name.textContent = label;
+      text.append(name);
+      if (profile.name && profile.handle) {
+        const handle = document.createElement("small");
+        handle.textContent = profile.handle;
+        text.append(handle);
+      }
+      use.append(picture, text);
+      use.addEventListener("click", () => applyProfile(profile));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "profile-delete";
+      remove.title = "Delete profile";
+      remove.setAttribute("aria-label", `Delete profile ${label}`);
+      remove.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>';
+      remove.addEventListener("click", () => removeProfile(profile));
+      row.append(use, remove);
+      return row;
+    }),
+  );
+  $("profiles-hint").hidden = profiles.length > 0;
+  markProfiles();
+}
+
+// Marks the profile that matches the fields. Save profile shows only when there is something to save.
+function markProfiles() {
+  const current = currentProfile();
+  const known = profiles.find((p) => p.name === current.name && p.handle === current.handle);
+  const match = known?.avatar === current.avatar ? known : null;
+  for (const row of $("profiles").children) {
+    const selected = row.dataset.profileId === match?.id;
+    row.classList.toggle("current", selected);
+    row.firstElementChild.setAttribute("aria-pressed", String(selected));
+  }
+  $("save-profile").hidden = !!match || !(current.name || current.handle);
+  $("save-profile").textContent = known ? "Update profile" : "Save profile";
+}
+
+function applyProfile({ name, handle, avatar }) {
+  Object.assign(work.post, { name, handle, avatar });
+  $("post-name").value = name;
+  $("post-handle").value = handle;
+  renderAvatar();
+  setStatus("");
+  changed();
+}
+
+async function saveProfile() {
+  let saved;
+  try {
+    saved = await bridge.saveProfile(currentProfile());
+    await loadProfiles();
+  } catch {
+    setStatus(WRITE_FAILED);
+    return;
+  }
+  setStatus(`Saved profile ${saved.name || saved.handle}`);
+}
+
+async function removeProfile(profile) {
+  const label = profile.name || profile.handle;
+  const confirmed = await askDialog({
+    title: `Delete ${label}?`,
+    text: "This removes the saved profile. You cannot undo this. The post you are working on does not change.",
+    confirm: "Delete profile",
+  });
+  if (!confirmed) return;
+  try {
+    await bridge.deleteProfile(profile.id);
+    await loadProfiles();
+  } catch {
+    setStatus(WRITE_FAILED);
+    return;
+  }
+  setStatus(`Deleted profile ${label}`);
 }
 
 function renderSizes() {
@@ -1149,6 +1268,7 @@ function bindEvents() {
     for (const [key, id] of Object.entries(modeConfig.fields)) {
       $(id).addEventListener("input", (event) => {
         work[name][key] = event.target.value;
+        if (name === "post") markProfiles();
         changed();
       });
     }
@@ -1185,6 +1305,7 @@ function bindEvents() {
     changed();
   });
   $("choose-avatar").addEventListener("click", chooseAvatar);
+  $("save-profile").addEventListener("click", saveProfile);
   $("version").addEventListener("click", checkForUpdates);
   $("report-problem").addEventListener("click", () => bridge.reportProblem());
   $("view-logs").addEventListener("click", viewLogs);
@@ -1249,8 +1370,7 @@ function applySavedWork(name, saved) {
     if (numeric || typeof saved[key] === typeof modeConfig.defaults[key]) target[key] = saved[key];
   }
   if (modeConfig.sizes.some((s) => s.id === saved.sizeId)) target.sizeId = saved.sizeId;
-  // Only a picture this window made itself is accepted.
-  if (name === "post" && !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(target.avatar)) target.avatar = "";
+  if (name === "post" && !SAVED_AVATAR.test(target.avatar)) target.avatar = "";
   if (SCALES.includes(saved.scale)) target.scale = saved.scale;
   if (!FORMATS.some(([format]) => format === target.format)) target.format = modeConfig.defaults.format;
   target.quality = Math.min(QUALITY.max, Math.max(QUALITY.min, Math.round(Number(target.quality)) || 90));
@@ -1302,6 +1422,7 @@ async function start() {
   customStyles.single = await bridge.listStyles("single");
   customStyles.carousel = await bridge.listStyles("carousel");
   customStyles.post = await bridge.listStyles("post");
+  await loadProfiles();
   const saved = readSavedState(await bridge.loadState());
   applySavedWork("single", saved.single);
   applySavedWork("carousel", saved.carousel);

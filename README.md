@@ -30,10 +30,10 @@ A long article becomes a numbered set of slides. The text splits into slides aut
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/post-dark.png">
-  <img src="assets/screenshots/post-light.png" alt="Quotical in Post mode: the name, handle, post text and date on the left, a post in the Short dim style in the centre, and the post styles on the right" width="840">
+  <img src="assets/screenshots/post-light.png" alt="Quotical in Post mode: two saved profiles, the picture, name, handle and post text on the left, a post in the Short dim style in the centre, and the post styles on the right" width="840">
 </picture>
 
-Your words look like a social media post. Each post shows your picture or initials, name, handle, verified badge and date. There are 10 post styles in 4 layouts: Short post, Work post, Thread post and Photo post. The images show no platform logos.
+Your words look like a social media post. Each post shows your picture or initials, name, handle, verified badge and date. Save the picture, name and handle as a profile, and fill them in again with one click. There are 10 post styles in 4 layouts: Short post, Work post, Thread post and Photo post. The images show no platform logos.
 
 ### Highlights and text styles
 
@@ -66,8 +66,8 @@ Everything stays in one folder beside the app. Move the two together, for exampl
 - The app window loads only from your own computer (127.0.0.1). The window is blocked from all connections to the internet.
 - Images and slide folders are saved only where you select.
 - The app reads a text file only when you select **Open text file**. It does not change the file.
-- The app reads a picture only when you select **Choose picture**. It does not change the file. A small copy of the picture stays with your saved work in the `Quotical Data` folder.
-- Custom styles and your last work and settings stay in the `Quotical Data` folder beside the app. The app keeps your data in no other place.
+- The app reads a picture only when you select **Choose picture**. It does not change the file. A small copy of the picture stays with your saved work, and in each profile you save it to, in the `Quotical Data` folder.
+- Custom styles, post profiles and your last work and settings stay in the `Quotical Data` folder beside the app. The app keeps your data in no other place.
 - The app keeps a log file, `Quotical.log`, in the `Quotical Data` folder. It records what the app does and any errors, including file names, to help fix problems. It never holds your text. It never leaves your computer unless you send it. To find it, select **View Logs** after the version number.
 - While it runs, the app uses temporary working files in your system's temporary folder. They hold none of your saved styles. They are normally removed when the app closes.
 - The website is separate from the app. Its demo sets your text in your browser and does not send it. The website makes one outside request, to GitHub (api.github.com), to find the latest release. GitHub can see your IP address when your browser makes this request. The website has no analytics or tracking.
@@ -226,6 +226,18 @@ The slide keys do not work while the cursor is in a text field.
 - To use another picture, select **Change picture**. To show the initials again, select **Remove**.
 - Empty fields do not appear in the image.
 
+#### Post profiles
+
+A profile keeps a picture, name and handle, so you do not enter them again for each post.
+
+1. Set the picture, **Name** and **Handle**.
+2. Beside **Profiles**, select **Save profile**.
+3. To use a profile later, select it in the **Profiles** list. Your post text, date and style do not change.
+
+- To change the picture of a saved profile, select the profile, change the picture, then select **Update profile**.
+- If you change the name or handle, **Save profile** adds a new profile.
+- To delete a profile, select the **x** beside it, then select **Delete profile**. You cannot undo this. The post you are working on does not change.
+
 #### Post layouts
 
 | Category | Layout |
@@ -281,7 +293,7 @@ The style appears under **My styles**. Each mode has its own list of custom styl
 
 ### Move the app
 
-The app keeps your custom styles and your last work and settings in each mode in a folder named `Quotical Data`, beside the app. The app makes this folder when it first saves something.
+The app keeps your custom styles, your post profiles and your last work and settings in each mode in a folder named `Quotical Data`, beside the app. The app makes this folder when it first saves something.
 
 1. Close the app.
 2. Move the app and the `Quotical Data` folder together to the new location.

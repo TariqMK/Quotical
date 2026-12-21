@@ -12,12 +12,15 @@ Run from any environment that has the brand tools:
     python assets/make_screenshots.py
 """
 
+import base64
 import functools
 import json
 import re
+import struct
 import subprocess
 import threading
 import time
+import zlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -125,6 +128,43 @@ SAMPLE_CAROUSEL_STYLES = [
     },
 ]
 
+
+
+def sample_picture(sky, sun, sea):
+    """Return a small made-up profile picture as a PNG data URL: a sun over the sea."""
+    size = 96
+
+    def pixel(x, y):
+        if y >= 60:
+            return sea
+        return sun if (x - 48) ** 2 + (y - 50) ** 2 < 22**2 else sky
+
+    rows = b"".join(b"\0" + b"".join(bytes(pixel(x, y)) for x in range(size)) for y in range(size))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+    return "data:image/png;base64," + base64.b64encode(png).decode()
+
+
+# Made-up post profiles. The Post view selects the first one.
+SAMPLE_PROFILES = [
+    {
+        "id": "profile-mara",
+        "name": "Mara Ellison",
+        "handle": "@maraellison",
+        "avatar": sample_picture((244, 190, 140), (239, 106, 72), (38, 70, 92)),
+    },
+    {
+        "id": "profile-harbour",
+        "name": "Harbour Notes",
+        "handle": "@harbournotes",
+        "avatar": sample_picture((30, 52, 66), (240, 232, 210), (18, 32, 42)),
+    },
+]
+
 # Stands in for the Python side, so nothing is read from or written to this computer.
 FAKE_API = """
 window.pywebview = { api: {
@@ -134,6 +174,9 @@ window.pywebview = { api: {
   save_state: async () => null,
   save_style: async (style) => style,
   delete_style: async () => true,
+  list_profiles: async () => PROFILES,
+  save_profile: async (profile) => profile,
+  delete_profile: async () => true,
   save_image: async () => null,
   choose_export_folder: async () => null,
   save_export_image: async () => null,
@@ -151,6 +194,7 @@ window.pywebview = { api: {
 """.replace("VERSION", json.dumps(SHOWN_VERSION))
 FAKE_API = FAKE_API.replace("CAROUSEL_STYLES", json.dumps(SAMPLE_CAROUSEL_STYLES))
 FAKE_API = FAKE_API.replace("STYLES", json.dumps(SAMPLE_STYLES))
+FAKE_API = FAKE_API.replace("PROFILES", json.dumps(SAMPLE_PROFILES))
 
 SAMPLE_ARTICLE = """Most people who want to read more do not need more time. They need *fewer decisions* \
 between them and the next page.
@@ -215,8 +259,7 @@ VIEWS = [
     {
         "file": "post",
         "mode": "post",
-        "name": "Mara Ellison",
-        "handle": "@maraellison",
+        "profile": "Mara Ellison",
         "date": "8:15 AM · Nov 17, 2026",
         "text": "Keep the first draft.\n\nIt remembers what you *meant* before you knew how to say it. "
         "The [yellow: second draft] only makes it clearer.",
@@ -283,8 +326,7 @@ def capture(browser, url, scheme):
         elif mode == "post":
             page.click("[data-mode=post]")
             wait_until(page, "!!document.querySelector('[data-style-id=post-short-light]')")
-            page.fill("#post-name", view["name"])
-            page.fill("#post-handle", view["handle"])
+            page.locator(".profile-use", has_text=view["profile"]).click()
             page.fill("#post-date", view["date"])
             page.fill("#post-text", view["text"])
             page.evaluate("document.getElementById('post-date').blur()")

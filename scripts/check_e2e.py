@@ -3,7 +3,8 @@
 It starts the app with --e2e-check, which opens the normal window but keeps all data, the log
 and every saved file inside a new work folder, and answers file dialogs with files in that folder.
 In the window it types made-up text, picks styles, sizes and formats, saves a quote image as PNG
-and JPG, saves a custom style, sets a post picture from a file, opens a text file for the carousel
+and JPG, saves a custom style, sets a post picture from a file, saves, uses and deletes post
+profiles, opens a text file for the carousel
 and saves all its slides (the steps are in quotical/web/js/check.js). Then it checks each file on disk: type, pixel size, that something was
 drawn, that the inputs were not changed, and what the data folder and log file hold.
 Standard library only, so it runs on any test machine.
@@ -36,6 +37,7 @@ APP_NAME = "Quotical"
 QUOTE = "A made-up line for the end-to-end check."
 AUTHOR = "Test Author"
 POST_NAME = "Sample Person"
+OTHER_NAME = "Second Sample"
 POST_TEXT = "A made-up post for the end-to-end check."
 STYLE_NAME = "E2E check style"
 ARTICLE_TITLE = "check-article"
@@ -148,7 +150,8 @@ def prepare(work):
     (work / "out").mkdir()
     (work / "in" / f"{ARTICLE_TITLE}.txt").write_text(ARTICLE, encoding="utf-8")
     (work / "in" / "picture.png").write_bytes(png_bytes(64, 64, lambda x, y: (x * 4, y * 4, 160)))
-    texts = {"quote": QUOTE, "author": AUTHOR, "style": STYLE_NAME, "postName": POST_NAME, "postText": POST_TEXT}
+    texts = {"quote": QUOTE, "author": AUTHOR, "style": STYLE_NAME, "postName": POST_NAME, "postText": POST_TEXT,
+             "otherName": OTHER_NAME}
     (work / "texts.json").write_text(json.dumps(texts), encoding="utf-8")
     hashes = {p.name: sha(p) for p in (work / "in").iterdir()}
     (work / "inputs.json").write_text(json.dumps(hashes), encoding="utf-8")
@@ -222,6 +225,12 @@ def verify(work):
     styles = json.loads((data / "styles.json").read_text(encoding="utf-8")) if (data / "styles.json").exists() else []
     check("Custom style saved to styles.json", any(s.get("name") == STYLE_NAME for s in styles),
           [s.get("name") for s in styles])
+    check("A profile fills in the picture and name", value.get("profileFilled") is True)
+    check("Deleting a profile removes it from the list", value.get("profilesLeft") == 1, value.get("profilesLeft"))
+    profiles_file = data / "profiles.json"
+    profiles = json.loads(profiles_file.read_text(encoding="utf-8")) if profiles_file.exists() else []
+    check("Only the kept profile is in profiles.json", [p.get("name") for p in profiles] == [POST_NAME]
+          and profiles[0].get("avatar", "").startswith("data:image/png"), [p.get("name") for p in profiles])
     state = json.loads((data / "state.json").read_text(encoding="utf-8")) if (data / "state.json").exists() else {}
     check("Saved work written to state.json", state.get("mode") == "carousel", state.get("mode"))
     check("Saved work holds the quote", QUOTE in json.dumps(state))
@@ -234,7 +243,7 @@ def verify(work):
           and "Saved " in text and "slides (PNG" in text)
     check("Log records the files opened", "Opened text file" in text and "Opened picture" in text)
     check("Log has no errors", " ERROR " not in text, [ln for ln in text.splitlines() if " ERROR " in ln][:3])
-    check("Log holds none of the typed text", all(s not in text for s in (QUOTE, POST_TEXT, ARTICLE[:30])))
+    check("Log holds none of the typed text", all(s not in text for s in (QUOTE, POST_TEXT, POST_NAME, OTHER_NAME, ARTICLE[:30])))
     check("Log hides the home folder", str(Path.home()) not in text)
     check("Log ends the session", text.rstrip().endswith("Session ended"), text.splitlines()[-1:] if text else "")
 

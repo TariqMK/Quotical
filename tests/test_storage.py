@@ -310,3 +310,34 @@ def test_file_that_is_not_a_picture_is_refused(tmp_path):
     other.write_bytes(b"just some text")
     with pytest.raises(ValueError):
         read_picture_file(other)
+
+
+def test_profile_saves_reloads_and_deletes(storage):
+    assert storage.list_profiles() == []
+    first = storage.save_profile({"name": " Zoë Hart ", "handle": "@zoe", "avatar": "data:image/png;base64,AAAA"})
+    second = storage.save_profile({"name": "", "handle": "@second"})
+    assert (first["name"], first["avatar"]) == ("Zoë Hart", "data:image/png;base64,AAAA")
+    assert Storage(storage.folder).list_profiles() == [first, second]
+    assert storage.delete_profile(first["id"]) is True
+    assert storage.delete_profile("missing") is False
+    assert storage.list_profiles() == [second]
+
+
+def test_profile_with_the_same_name_and_handle_is_updated(storage):
+    first = storage.save_profile({"name": "Zoe", "handle": "@zoe"})
+    other = storage.save_profile({"name": "Zoe", "handle": "@work"})
+    updated = storage.save_profile({"name": "Zoe", "handle": "@zoe", "avatar": "data:image/png;base64,BBBB"})
+    assert updated["id"] == first["id"]
+    assert storage.list_profiles() == [updated, other]
+
+
+def test_profile_without_a_name_or_handle_is_rejected(storage):
+    with pytest.raises(ValueError):
+        storage.save_profile({"name": " ", "handle": "", "avatar": "data:image/png;base64,AAAA"})
+
+
+def test_damaged_profiles_file_is_kept(storage):
+    storage.folder.mkdir(parents=True)
+    storage.profiles_path.write_text("{not json", encoding="utf-8")
+    assert storage.list_profiles() == []
+    assert (storage.folder / "profiles.json.damaged").read_text(encoding="utf-8") == "{not json"

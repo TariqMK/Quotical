@@ -209,6 +209,22 @@ class Api:
         return deleted
 
     @logged
+    def list_profiles(self):
+        return self._storage.list_profiles()
+
+    @logged
+    def save_profile(self, profile):
+        saved = self._storage.save_profile(profile)
+        log.info("Saved profile %s", saved["id"])
+        return saved
+
+    @logged
+    def delete_profile(self, profile_id):
+        deleted = self._storage.delete_profile(profile_id)
+        log.info("Delete profile %s: %s", profile_id, "done" if deleted else "not found")
+        return deleted
+
+    @logged
     def open_text_file(self):
         """Ask the user for a text file and return {name, text}, or None if cancelled."""
         chosen = self._ask(

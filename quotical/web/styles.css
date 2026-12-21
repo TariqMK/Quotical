@@ -278,6 +278,126 @@ dialog p.update-headline {
   margin-top: 4px;
 }
 
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Saved post profiles. Selecting one fills in the picture, name and handle. */
+.profiles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 184px;
+  overflow-y: auto;
+}
+
+.profiles:empty {
+  display: none;
+}
+
+.profile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: background-color 120ms var(--ease);
+}
+
+.profile:hover {
+  background: var(--raised);
+}
+
+.profile.current {
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+
+.profile-use {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-use:focus-visible,
+.profile-delete:focus-visible {
+  outline-offset: -2px;
+}
+
+.profile .avatar-preview {
+  width: 28px;
+  height: 28px;
+}
+
+.profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.profile-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-text small {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* Quiet until the row is hovered or the button has focus. */
+.profile-delete {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 120ms var(--ease), color 120ms var(--ease), background-color 120ms var(--ease);
+}
+
+.profile:hover .profile-delete,
+.profile-delete:focus-visible {
+  opacity: 1;
+}
+
+.profile-delete:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.profile-delete svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
 .avatar-row {
   display: flex;
   align-items: center;

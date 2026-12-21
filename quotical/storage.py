@@ -81,6 +81,7 @@ class Storage:
         self.folder = Path(folder) if folder else data_dir()
         self.styles_path = self.folder / STYLE_FILES["single"]
         self.state_path = self.folder / "state.json"
+        self.profiles_path = self.folder / "profiles.json"
 
     def _styles_path(self, kind: str) -> Path:
         if kind not in STYLE_FILES:
@@ -117,6 +118,41 @@ class Storage:
         if len(kept) == len(styles):
             return False
         _write_json(self._styles_path(kind), kept)
+        return True
+
+    def list_profiles(self) -> list[dict]:
+        """Return the saved post profiles: each a picture, name and handle."""
+        profiles = _read_json(self.profiles_path, [])
+        if not isinstance(profiles, list):
+            return []
+        return [p for p in profiles if isinstance(p, dict) and p.get("id")]
+
+    def save_profile(self, profile: dict) -> dict:
+        """Add a profile. One with the same name and handle is replaced, so its picture updates."""
+        if not isinstance(profile, dict):
+            raise TypeError("A profile must be an object.")
+        saved = {key: str(profile.get(key) or "").strip() for key in ("name", "handle")}
+        if not any(saved.values()):
+            raise ValueError("A profile must have a name or a handle.")
+        saved["avatar"] = str(profile.get("avatar") or "")
+        profiles = self.list_profiles()
+        for index, existing in enumerate(profiles):
+            if all(existing.get(key) == saved[key] for key in ("name", "handle")):
+                saved["id"] = existing["id"]
+                profiles[index] = saved
+                break
+        else:
+            saved["id"] = f"profile-{uuid.uuid4().hex[:12]}"
+            profiles.append(saved)
+        _write_json(self.profiles_path, profiles)
+        return saved
+
+    def delete_profile(self, profile_id: str) -> bool:
+        profiles = self.list_profiles()
+        kept = [p for p in profiles if p["id"] != profile_id]
+        if len(kept) == len(profiles):
+            return False
+        _write_json(self.profiles_path, kept)
         return True
 
     def load_state(self) -> dict:

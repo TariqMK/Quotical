@@ -74,6 +74,24 @@ export async function run(texts) {
   type("post-name", texts.postName);
   type("post-text", texts.postText);
   await clickAndWait("choose-avatar", /^Picture set from /, "the post picture");
+
+  // Profiles: save two, fill the fields from the first, then delete the second.
+  await clickAndWait("save-profile", /^Saved profile /, "the profile save");
+  const picture = $("avatar-preview").src;
+  $("remove-avatar").click();
+  type("post-name", texts.otherName);
+  await clickAndWait("save-profile", /^Saved profile /, "the second profile save");
+  const rows = () => [...$("profiles").children];
+  rows()[0].querySelector(".profile-use").click();
+  result.profileFilled = $("post-name").value === texts.postName && $("avatar-preview").src === picture
+    && !$("avatar-preview").hidden && rows()[0].classList.contains("current") && $("save-profile").hidden;
+  rows()[1].querySelector(".profile-delete").click();
+  await until(() => $("dialog").open, "the delete profile dialog");
+  $("dialog-confirm").click();
+  await until(() => /^Deleted profile /.test(status()), "the profile delete");
+  log.push(status());
+  result.profilesLeft = rows().length;
+
   pick("sizes", "Portrait");
   pick("formats", "PNG");
   await sleep(300);

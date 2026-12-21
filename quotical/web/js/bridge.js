@@ -4,6 +4,7 @@
 // Each mode keeps its saved styles apart, the same as the desktop app's files.
 const STYLES_KEYS = { single: "quotical-styles", carousel: "quotical-carousel-styles", post: "quotical-post-styles" };
 const STATE_KEY = "quotical-state";
+const PROFILES_KEY = "quotical-profiles";
 const WAIT_FOR_DESKTOP_MS = 1500;
 
 let desktop = null;
@@ -99,6 +100,29 @@ export async function saveStyle(style, kind = "single") {
 export async function deleteStyle(id, kind = "single") {
   if (desktop) return desktop.delete_style(id, kind);
   writeLocal(STYLES_KEYS[kind], readLocal(STYLES_KEYS[kind], []).filter((s) => s.id !== id));
+  return true;
+}
+
+// Post profiles: a picture, name and handle saved for reuse.
+export async function listProfiles() {
+  return desktop ? desktop.list_profiles() : readLocal(PROFILES_KEY, []);
+}
+
+// A saved profile with the same name and handle is replaced, so its picture updates.
+export async function saveProfile(profile) {
+  if (desktop) return desktop.save_profile(profile);
+  const profiles = readLocal(PROFILES_KEY, []);
+  const index = profiles.findIndex((p) => p.name === profile.name && p.handle === profile.handle);
+  const saved = { ...profile, id: profiles[index]?.id ?? `profile-${Date.now()}` };
+  if (index < 0) profiles.push(saved);
+  else profiles[index] = saved;
+  writeLocal(PROFILES_KEY, profiles);
+  return saved;
+}
+
+export async function deleteProfile(id) {
+  if (desktop) return desktop.delete_profile(id);
+  writeLocal(PROFILES_KEY, readLocal(PROFILES_KEY, []).filter((p) => p.id !== id));
   return true;
 }
 
