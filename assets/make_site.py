@@ -27,6 +27,7 @@ ENGINE_SCRIPTS = [
     "post-presets.js",
     "presets.js",
     "render.js",
+    "shapes.js",
     "text.js",
 ]
 

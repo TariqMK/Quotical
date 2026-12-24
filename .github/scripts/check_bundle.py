@@ -13,6 +13,7 @@ REQUIRED = [
     "quotical/web/js/app.js",
     "quotical/web/js/render.js",
     "quotical/web/js/paint.js",
+    "quotical/web/js/shapes.js",
     "quotical/web/js/state.js",
     "quotical/web/js/carousel.js",
     "quotical/web/js/carousel-presets.js",

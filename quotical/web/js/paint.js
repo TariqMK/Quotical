@@ -3,6 +3,7 @@
 
 import { FONTS } from "./fonts.js";
 import { readableInk } from "./layout.js";
+import { isWrapShape, paintShape } from "./shapes.js";
 
 const FALLBACK = '"Segoe UI", "Noto Sans", "Noto Naskh Arabic", system-ui, sans-serif';
 
@@ -60,9 +61,14 @@ export function paintBackground(ctx, w, h, bg) {
 }
 
 export function paintDecor(ctx, w, h, u, decor) {
-  if (decor.type === "none") return;
+  // Shapes that wrap the text are drawn later, when its position is known.
+  if (decor.type === "none" || isWrapShape(decor)) return;
   ctx.save();
   ctx.globalAlpha = decor.opacity;
+  if (paintShape(ctx, w, h, u, decor)) {
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = decor.color;
   const short = Math.min(w, h);
   ctx.beginPath();
@@ -176,6 +182,12 @@ export function paintTexture(ctx, w, h, u, texture) {
     paintGrain(ctx, w, h, u);
     ctx.globalAlpha = Math.min(1, texture.opacity * 0.16);
     paintShowThrough(ctx, w, h, u, texture.color);
+  } else if (texture.type === "gingham") {
+    // Two sets of see-through stripes. They are darker where they cross.
+    ctx.fillStyle = texture.color;
+    const stripe = 45 * u;
+    for (let x = 0; x < w; x += stripe * 2) ctx.fillRect(x, 0, stripe, h);
+    for (let y = 0; y < h; y += stripe * 2) ctx.fillRect(0, y, w, stripe);
   } else if (texture.type === "dots") {
     ctx.fillStyle = texture.color;
     const step = 22 * u;

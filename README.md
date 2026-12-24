@@ -15,7 +15,7 @@ Quotical has three modes: **Single image**, **Carousel** and **Post**. Select a 
 
 ### Quote images
 
-A pasted quote becomes a finished image in one click. Select from 25+ styles in 5 categories: Classic, Modern, Bold, Soft and Retro. The text shrinks to fit the image, and 24 bundled font families come with the app.
+A pasted quote becomes a finished image in one click. Select from 50+ styles in 5 categories: Classic, Modern, Bold, Soft and Retro. Some look like real things, such as a sticky note, a text message, a receipt, a postcard or a film subtitle. The text shrinks to fit the image, and 24 bundled font families come with the app.
 
 ### Carousels
 
@@ -46,7 +46,7 @@ The words that matter stand out. Make selected words bold, italic or underlined 
   <img src="assets/screenshots/fine-tune-light.png" alt="The Fine-tune tab open beside the Sunset poster style, with controls for font, weight, colour, size and spacing" width="840">
 </picture>
 
-Any style can become your own. Change the text, background, frame and layout in each mode. Drag a slider, or type an exact value in the box beside it. Backgrounds include paper grain and a book page with faint text showing through. Save the result under **My styles**, then update or delete it later.
+Any style can become your own. Change the text, background, frame and layout in each mode. Drag a slider, or type an exact value in the box beside it. Backgrounds include paper grain, gingham and a book page with faint text showing through. In **Single image**, you can add a shape to any style, such as a ticket, torn paper or a message bubble, and change its colours. Save the result under **My styles**, then update or delete it later.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/my-styles-dark.png">
@@ -286,6 +286,8 @@ The style appears under **My styles**. Each mode has its own list of custom styl
 
 - To set an exact number, type it in the box beside a slider, then press Enter. You can also use the small up and down arrows beside the box, or the arrow keys. Hold Shift to change the value by ten steps at a time. A typed value stays within the slider's range.
 
+- To change the shape behind a quote, use **Shape** under **Background**. Each shape has its own colours.
+- To hold the author and source at the bottom of the image, use **Keep at the bottom** under **Author and source**.
 - To save more changes to a custom style, select **Update**.
 - To undo changes since the last save, select **Reset**.
 

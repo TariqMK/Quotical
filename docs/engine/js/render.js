@@ -16,6 +16,7 @@ import {
   setSpacing,
 } from "./paint.js";
 import { fitText } from "./layout.js";
+import { isWrapShape, paintWrapShape, shapeRoom, wrapInset } from "./shapes.js";
 import { cleanLine, cleanQuote, highlightAll, isRtl, parseParagraphs, stripHighlights } from "./text.js";
 
 const MARK_GLYPH = "“";
@@ -98,11 +99,14 @@ export function renderQuote(ctx, { width, height, quote, author, source, style }
   const { layout: box, quote: q, mark, rule } = style;
   const margin = box.margin * u;
   const fullWidth = Math.max(40 * u, width - margin * 2);
-  const barInset = mark.type === "bar" ? 44 * u : 0;
+  const barInset = (mark.type === "bar" ? 44 * u : 0) + wrapInset(style.decor) * u;
   // Text over an arch stays inside it, because the two often share a colour outside it.
   const archLimit = style.decor.type === "arch" ? Math.min(width, height) * 0.62 : Infinity;
   const textWidth = Math.min((fullWidth - barInset) * (box.textWidth / 100), archLimit);
-  const innerHeight = Math.max(40 * u, height - margin * 2);
+  const room = shapeRoom(height, u, style.decor);
+  const topEdge = Math.max(margin, room.top);
+  const bottomEdge = Math.max(margin, room.bottom);
+  const innerHeight = Math.max(40 * u, height - topEdge - bottomEdge);
 
   const paragraphs = parseParagraphs(text);
   if (mark.type === "inline") wrapInMarks(paragraphs);
@@ -139,9 +143,16 @@ export function renderQuote(ctx, { width, height, quote, author, source, style }
   });
 
   const blockHeight = markHeight + fitted.height + ruleHeight + gap + attributionHeight;
-  let top = margin;
-  if (box.vAlign === "center") top = (height - blockHeight) / 2;
-  if (box.vAlign === "bottom") top = height - margin - blockHeight;
+  // A pinned author stays at the bottom margin, and the quote takes the space above it.
+  const pinned = style.author.pin && hasAttribution;
+  const footHeight = ruleHeight + gap + attributionHeight;
+  let top = topEdge;
+  if (box.vAlign === "center") {
+    top = pinned
+      ? topEdge + (innerHeight - footHeight - markHeight - fitted.height) / 2
+      : (height + topEdge - bottomEdge - blockHeight) / 2;
+  }
+  if (box.vAlign === "bottom") top = height - bottomEdge - blockHeight;
 
   const blockLeft = align === "right" ? margin : margin + barInset;
   const lineX = (lineWidth, areaWidth = textWidth, areaLeft = blockLeft) => {
@@ -172,18 +183,26 @@ export function renderQuote(ctx, { width, height, quote, author, source, style }
     ctx.restore();
   }
 
+  // Centred text moves over to make room for the search icon, so the whole bar is centred.
+  const wrapShift = align === "center" ? (wrapInset(style.decor) * u) / 2 : 0;
   const lineHeightPx = fitted.size * q.lineHeight;
   const baselineOffset = lineHeightPx / 2 + fitted.size * 0.33;
   const spec = { q, u, rtl };
   const placed = fitted.lines.map((line) => ({
     y: textTop + line.y + baselineOffset,
-    runs: measureLine(ctx, line, lineX(line.width), fitted.size, spec),
+    runs: measureLine(ctx, line, lineX(line.width) + wrapShift, fitted.size, spec),
   }));
+  if (isWrapShape(style.decor) && fitted.lines.length > 0) {
+    const widest = Math.max(...fitted.lines.map((line) => line.width));
+    const area = { left: lineX(widest) + wrapShift, width: widest, top: textTop, height: fitted.height };
+    paintWrapShape(ctx, u, style.decor, area, align === "right" ? "right" : "left");
+  }
   // All bands go first, so a band can never cover the text of the line above it.
   placed.forEach(({ runs, y: baseline }) => paintBands(ctx, runs, baseline, fitted.size));
   placed.forEach(({ runs, y: baseline }) => drawRuns(ctx, runs, baseline, fitted.size, spec));
 
-  let y = textTop + fitted.height + gap * (rule.type === "short" ? 0.6 : 1);
+  const footTop = pinned ? height - bottomEdge - footHeight : textTop + fitted.height;
+  let y = footTop + gap * (rule.type === "short" ? 0.6 : 1);
   if (rule.type === "short" && hasAttribution) {
     const ruleWidth = rule.width * u;
     ctx.fillStyle = rule.color;

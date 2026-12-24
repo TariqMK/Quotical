@@ -3,7 +3,8 @@
 export const DEFAULT_STYLE = {
   background: { type: "solid", color1: "#f6f1e7", color2: "#e8dfcd", color3: "", angle: 160 },
   texture: { type: "none", opacity: 0.1, color: "#000000" },
-  decor: { type: "none", color: "#d9482b", opacity: 1 },
+  // Some shapes use two or three colours. The Fine-tune controls name them.
+  decor: { type: "none", color: "#d9482b", color2: "#f0b545", color3: "#27514a", opacity: 1 },
   frame: {
     type: "none",
     color: "#1c1a17",
@@ -46,6 +47,8 @@ export const DEFAULT_STYLE = {
     uppercase: false,
     dash: true,
     gap: 56,
+    // Keeps the author and source at the bottom margin, apart from the quote.
+    pin: false,
   },
   source: { font: "Inter", weight: 400, italic: false, color: "#6d675c", size: 26 },
 };
@@ -160,6 +163,25 @@ export const PRESETS = [
     source: { font: "Special Elite", size: 28 },
   })),
 
+  preset("Postcard", "Classic", tone("#233047", "#5b6578", {
+    background: { color1: "#f7f0e0" },
+    texture: { type: "grain", opacity: 0.14 },
+    decor: { type: "airmail", color: "#c8372d", color2: "#2c4f86", color3: "#d98e4a" },
+    layout: { align: "left", vAlign: "bottom", margin: 120 },
+    quote: { font: "Lora", italic: true, size: 80, lineHeight: 1.24, emphasis: "color", emphasisColor: "#b52e25" },
+    author: { font: "Caveat", weight: 600, size: 52, letterSpacing: 0, gap: 40 },
+    source: { font: "Caveat", size: 42 },
+  })),
+  preset("Library card", "Classic", tone("#2a2723", "#665f55", {
+    background: { color1: "#7b5a3c" },
+    texture: { type: "grain", opacity: 0.16 },
+    decor: { type: "library", color: "#f5ecd6", color2: "#7fa3b8", color3: "#c4524a" },
+    layout: { align: "left", margin: 215 },
+    quote: { font: "Special Elite", size: 66, lineHeight: 1.34, balance: false, emphasis: "color", emphasisColor: "#a8322a" },
+    author: { font: "Special Elite", weight: 400, dash: false, size: 32, letterSpacing: 0, gap: 40 },
+    source: { font: "Special Elite", size: 27 },
+  })),
+
   // Modern: plain type with exact spacing.
   preset("Plain white", "Modern", tone("#111214", "#6b6e75", {
     background: { color1: "#ffffff" },
@@ -207,6 +229,51 @@ export const PRESETS = [
     author: { font: "Outfit", dash: false, weight: 500, letterSpacing: 0 },
     source: { font: "Outfit" },
   })),
+  // Everyday screens: a message, a search, a note and a receipt. No platform logos.
+  preset("Text message", "Modern", tone("#ffffff", "#8a8a90", {
+    background: { color1: "#f4f4f7" },
+    decor: { type: "bubble", color: "#2673ea" },
+    layout: { align: "left", margin: 150 },
+    quote: { font: "Inter", weight: 400, size: 68, lineHeight: 1.26, letterSpacing: -0.015, emphasis: "bold" },
+    author: { color: "#5c5c63", dash: false, weight: 500, size: 28, letterSpacing: 0, gap: 90 },
+    source: { color: "#6d6d74", size: 26 },
+  })),
+  preset("Search bar", "Modern", tone("#202124", "#5a5f66", {
+    background: { type: "linear", color1: "#dfe9fb", color2: "#f6e6f0", angle: 150 },
+    decor: { type: "search", color: "#ffffff", color2: "#4a7be0" },
+    layout: { margin: 140 },
+    quote: { font: "Outfit", weight: 400, size: 60, lineHeight: 1.26, emphasis: "color", emphasisColor: "#2b62d1" },
+    author: { font: "Outfit", dash: false, weight: 500, letterSpacing: 0, gap: 92 },
+    source: { font: "Outfit" },
+  })),
+  preset("Phone note", "Modern", tone("#1d1d1f", "#6e6e73", {
+    background: { color1: "#fffefa" },
+    texture: { type: "grain", opacity: 0.04 },
+    decor: { type: "notes", color: "#d99a00" },
+    layout: { align: "left", vAlign: "top", margin: 150, textWidth: 100 },
+    quote: { font: "Inter", weight: 600, size: 72, lineHeight: 1.24, letterSpacing: -0.02, balance: false, emphasis: "color", emphasisColor: "#a86f00" },
+    author: { dash: false, weight: 400, letterSpacing: 0, size: 34, gap: 44 },
+    source: { size: 30 },
+  })),
+  preset("Receipt", "Modern", tone("#26241f", "#5f5b52", {
+    background: { color1: "#c9c3b8" },
+    texture: { type: "grain", opacity: 0.1 },
+    decor: { type: "receipt", color: "#fdfcf8", color2: "#26241f" },
+    layout: { margin: 215 },
+    rule: { type: "short", width: 400, thickness: 2 },
+    quote: { font: "IBM Plex Mono", size: 52, lineHeight: 1.36, uppercase: true, emphasis: "color", emphasisColor: "#b5301c" },
+    author: { font: "IBM Plex Mono", weight: 400, dash: false, uppercase: true, letterSpacing: 0, size: 28 },
+    source: { font: "IBM Plex Mono", size: 25 },
+  })),
+
+  preset("Now playing", "Modern", tone("#ffffff", "#dccfe0", {
+    background: { type: "linear", color1: "#7a3550", color2: "#2a1a35", angle: 180 },
+    decor: { type: "player", color: "#ffffff", color2: "#8d6c86", color3: "#3c2140" },
+    layout: { align: "left", margin: 120 },
+    quote: { font: "Manrope", weight: 800, size: 84, lineHeight: 1.18, letterSpacing: -0.025, emphasis: "color", emphasisColor: "#ffb3c4" },
+    author: { font: "Manrope", weight: 700, dash: false, letterSpacing: 0, size: 34, gap: 60 },
+    source: { font: "Manrope", size: 28 },
+  })),
 
   // Bold: poster type that fills the frame.
   preset("Poster", "Bold", tone("#111111", "#111111", {
@@ -243,6 +310,26 @@ export const PRESETS = [
     quote: { font: "Syne", weight: 800, size: 88, lineHeight: 1.12 },
     author: { font: "Syne", weight: 600, dash: false, letterSpacing: 0, size: 30 },
     source: { font: "Syne", weight: 400 },
+  })),
+  // Bright colours melting together on black, with grain.
+  preset("Acid glow", "Bold", tone("#ffffff", "#e4dff0", {
+    background: { color1: "#0c0a14" },
+    decor: { type: "aura", color: "#d6177f", color2: "#4a22c9", color3: "#0d8a5f", opacity: 0.85 },
+    texture: { type: "grain", opacity: 0.3 },
+    layout: { align: "left", vAlign: "bottom", margin: 90 },
+    quote: { font: "Syne", weight: 700, size: 92, lineHeight: 1.08, letterSpacing: -0.015, balance: false, emphasis: "color", emphasisColor: "#c9ff4d" },
+    author: { font: "Space Grotesk", dash: false, weight: 500, letterSpacing: 0 },
+    source: { font: "Space Grotesk" },
+  })),
+
+  preset("Comic burst", "Bold", tone("#17130f", "#17130f", {
+    background: { color1: "#ffce2e" },
+    texture: { type: "dots", opacity: 0.1, color: "#d3261c" },
+    decor: { type: "burst", color: "#f0492e", color2: "#fffdf5", color3: "#17130f" },
+    layout: { margin: 215 },
+    quote: { font: "Bebas Neue", size: 150, lineHeight: 0.98, letterSpacing: 0.01, emphasis: "color", emphasisColor: "#d3261c" },
+    author: { font: "Outfit", weight: 700, dash: false, letterSpacing: 0, size: 30, gap: 30 },
+    source: { font: "Outfit", weight: 500 },
   })),
 
   // Soft: gentle colour and handwriting.
@@ -287,6 +374,53 @@ export const PRESETS = [
     quote: { font: "Dancing Script", weight: 500, size: 84, lineHeight: 1.26 },
     author: { font: "Lora", weight: 400, size: 28, letterSpacing: 0 },
     source: { font: "Lora", italic: true, size: 26 },
+  })),
+  // Trends in soft colour and paper craft.
+  preset("Aura", "Soft", tone("#3a2140", "#5f4364", {
+    background: { color1: "#fdeee6" },
+    decor: { type: "aura", color: "#ffb08a", color2: "#f39ac7", color3: "#b5a4f5" },
+    texture: { type: "grain", opacity: 0.2 },
+    layout: { margin: 130 },
+    quote: { font: "Instrument Serif", size: 100, lineHeight: 1.12, letterSpacing: -0.01 },
+    author: { font: "Instrument Sans", dash: false, weight: 500 },
+    source: { font: "Instrument Sans" },
+  })),
+  preset("Sticky note", "Soft", tone("#33301f", "#625b36", {
+    background: { color1: "#e9e4da" },
+    texture: { type: "grain", opacity: 0.08 },
+    decor: { type: "sticky", color: "#ffe46b", color2: "#e3c33d", color3: "#ffffff" },
+    layout: { margin: 190 },
+    quote: { font: "Caveat", weight: 600, size: 108, lineHeight: 1.1, emphasis: "color", emphasisColor: "#b8321f" },
+    author: { font: "Caveat", weight: 600, size: 50, letterSpacing: 0, gap: 40 },
+    source: { font: "Caveat", size: 42 },
+  })),
+  preset("Torn paper", "Soft", tone("#2c2622", "#6d6259", {
+    background: { color1: "#b9604a" },
+    decor: { type: "torn", color: "#faf5ea", color2: "#e4dac8" },
+    texture: { type: "grain", opacity: 0.16 },
+    layout: { margin: 210, textWidth: 100 },
+    quote: { font: "Newsreader", weight: 400, size: 76, lineHeight: 1.2, emphasis: "color", emphasisColor: "#a8452f" },
+    author: { font: "Newsreader", weight: 500, size: 32, letterSpacing: 0, gap: 40 },
+    source: { font: "Newsreader", italic: true, size: 29 },
+  })),
+  preset("Picnic", "Soft", tone("#b3182f", "#a63a4b", {
+    background: { color1: "#fff5f5" },
+    texture: { type: "gingham", opacity: 0.36, color: "#ee6f8b" },
+    frame: { type: "card", cardColor: "#fffaf7", radius: 60, inset: 120, cardShadow: 0.12 },
+    layout: { margin: 195 },
+    quote: { font: "DM Serif Display", size: 88, lineHeight: 1.1 },
+    author: { font: "Outfit", dash: false, weight: 500, letterSpacing: 0, size: 28, gap: 44 },
+    source: { font: "Outfit", size: 25 },
+  })),
+
+  preset("Star chart", "Soft", tone("#f4ecd9", "#c3bda9", {
+    background: { type: "radial", color1: "#1d2a44", color2: "#111a30", color3: "#0a101f" },
+    texture: { type: "grain", opacity: 0.2 },
+    decor: { type: "stars", color: "#d8b878", color2: "#f7efdc" },
+    layout: { margin: 190 },
+    quote: { font: "Instrument Serif", size: 92, lineHeight: 1.12, letterSpacing: -0.005, emphasis: "color", emphasisColor: "#e6c587" },
+    author: { font: "Cormorant", weight: 600, uppercase: true, dash: false, letterSpacing: 0.2, size: 27, gap: 48 },
+    source: { font: "Cormorant", italic: true, size: 30 },
   })),
 
   // Retro: print-shop colour and simple shapes.
@@ -333,5 +467,68 @@ export const PRESETS = [
     author: { font: "Cormorant", weight: 500, uppercase: true, letterSpacing: 0.3, size: 26, dash: false },
     source: { font: "Cormorant", italic: true, size: 28 },
     layout: { margin: 130 },
+  })),
+  // Printed things and early screens.
+  preset("Front page", "Retro", tone("#1b1a18", "#57534b", {
+    background: { color1: "#ebe5d6" },
+    texture: { type: "grain", opacity: 0.2 },
+    decor: { type: "newspaper", color: "#1b1a18" },
+    layout: { margin: 140 },
+    rule: { type: "short", width: 120, thickness: 2 },
+    quote: { font: "Playfair Display", weight: 800, size: 104, lineHeight: 1.06, letterSpacing: -0.015 },
+    author: { font: "Source Serif 4", weight: 600, uppercase: true, dash: false, letterSpacing: 0.1, size: 26 },
+    source: { font: "Source Serif 4", italic: true, size: 28 },
+  })),
+  preset("Instant photo", "Retro", tone("#fffaf0", "#6b6259", {
+    background: { color1: "#d8cfc2" },
+    texture: { type: "grain", opacity: 0.16 },
+    decor: { type: "polaroid", color: "#fbf9f4", color2: "#2f6272", color3: "#a9523a" },
+    layout: { margin: 128, textWidth: 90 },
+    quote: { font: "Fraunces", weight: 500, size: 80, lineHeight: 1.16, shadowBlur: 14, shadowY: 2, shadowColor: "#1c2a30" },
+    author: { font: "Caveat", weight: 600, color: "#2c2823", size: 54, dash: false, letterSpacing: 0, gap: 90, pin: true },
+    source: { font: "Caveat", size: 38 },
+  })),
+  preset("Ticket stub", "Retro", tone("#3b1512", "#6b3a30", {
+    background: { color1: "#24443f" },
+    texture: { type: "grain", opacity: 0.16 },
+    decor: { type: "ticket", color: "#f2c98d", color2: "#a8553a" },
+    layout: { margin: 125 },
+    quote: { font: "Oswald", weight: 600, size: 104, lineHeight: 1.12, uppercase: true, emphasis: "color", emphasisColor: "#a92f1c" },
+    author: { font: "Oswald", weight: 500, uppercase: true, dash: false, letterSpacing: 0.08, size: 34, gap: 110, pin: true },
+    source: { font: "IBM Plex Mono", size: 25 },
+  })),
+  preset("Old desktop", "Retro", tone("#1f1b3a", "#554f78", {
+    background: { type: "linear", color1: "#f7b6d8", color2: "#a9c8ff", angle: 160 },
+    decor: { type: "window", color: "#fdf9ff", color2: "#b9a2f5", color3: "#1f1b3a" },
+    layout: { align: "left", margin: 190 },
+    quote: { font: "Space Grotesk", weight: 700, size: 78, lineHeight: 1.14, letterSpacing: -0.02, emphasis: "color", emphasisColor: "#c22a7c" },
+    author: { font: "JetBrains Mono", weight: 500, dash: false, letterSpacing: 0, size: 27 },
+    source: { font: "JetBrains Mono", size: 24 },
+  })),
+  preset("Checkerboard", "Retro", tone("#15130f", "#15130f", {
+    background: { color1: "#ff9f45" },
+    decor: { type: "checker", color: "#15130f", color2: "#fff6e6" },
+    layout: { margin: 170, textWidth: 100 },
+    quote: { font: "Unbounded", weight: 800, size: 74, lineHeight: 1.14, letterSpacing: -0.02, emphasis: "color", emphasisColor: "#8c1f0f" },
+    author: { font: "Outfit", weight: 600, dash: false, letterSpacing: 0 },
+    source: { font: "Outfit" },
+  })),
+  preset("Groovy stripes", "Retro", tone("#5a2413", "#7a4630", {
+    background: { color1: "#fbecd0" },
+    texture: { type: "grain", opacity: 0.12 },
+    decor: { type: "rainbow", color: "#8f3018", color2: "#e2762f", color3: "#f0b545" },
+    layout: { align: "left", margin: 230 },
+    quote: { font: "Abril Fatface", size: 96, lineHeight: 1.1, emphasis: "color", emphasisColor: "#b8471f" },
+    author: { font: "Outfit", weight: 600, dash: false, letterSpacing: 0 },
+    source: { font: "Outfit" },
+  })),
+  preset("Film subtitle", "Retro", tone("#ffe14d", "#e9e4d8", {
+    background: { type: "linear", color1: "#31586b", color2: "#d99a6c", angle: 180 },
+    decor: { type: "cinema", color: "#ffd9a0", color2: "#5a4a58", color3: "#1e222c" },
+    texture: { type: "grain", opacity: 0.24 },
+    layout: { vAlign: "bottom", margin: 100, textWidth: 90 },
+    quote: { font: "Instrument Sans", weight: 600, size: 58, lineHeight: 1.24, shadowBlur: 8, shadowY: 3, shadowColor: "#000000" },
+    author: { font: "Instrument Sans", color: "#f2ede2", weight: 500, dash: false, letterSpacing: 0.04, size: 26, gap: 110, pin: true },
+    source: { font: "Instrument Sans", size: 23 },
   })),
 ];

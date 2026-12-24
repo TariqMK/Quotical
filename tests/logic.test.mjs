@@ -3,9 +3,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { CONTROL_GROUPS } from "../quotical/web/js/controls.js";
 import { FONTS } from "../quotical/web/js/fonts.js";
 import { breakLines, fitText, layoutAt, readableInk } from "../quotical/web/js/layout.js";
 import { DEFAULT_STYLE, PRESETS, withDefaults } from "../quotical/web/js/presets.js";
+import { shapeRoom } from "../quotical/web/js/shapes.js";
 import { buildSavedState, readSavedState } from "../quotical/web/js/state.js";
 import { HIGHLIGHTS, applyHighlight, cleanQuote, highlightAll, isRtl, parseParagraphs, stripHighlights, suggestFilename } from "../quotical/web/js/text.js";
 
@@ -220,7 +222,7 @@ test("withDefaults fills in values a saved style is missing", () => {
 });
 
 test("presets have unique ids and only use bundled fonts", () => {
-  assert.ok(PRESETS.length >= 24);
+  assert.ok(PRESETS.length >= 50);
   assert.equal(new Set(PRESETS.map((p) => p.id)).size, PRESETS.length);
   const families = new Set(FONTS.map((f) => f.family));
   for (const preset of PRESETS) {
@@ -239,6 +241,31 @@ test("presets contain only style values the app knows about", () => {
     }
   };
   PRESETS.forEach((preset) => check(preset, DEFAULT_STYLE, ""));
+});
+
+test("Fine-tune offers every shape and texture a preset uses, and each of the shape's colours", () => {
+  const controls = CONTROL_GROUPS.flatMap((group) => group.controls);
+  const values = (path) => controls.find((c) => c.path === path).options.map(([value]) => value);
+  const shapes = values("decor.type");
+  for (const preset of PRESETS) {
+    assert.ok(shapes.includes(preset.decor.type), `${preset.name} shape`);
+    assert.ok(values("texture.type").includes(preset.texture.type), `${preset.name} texture`);
+  }
+  for (const type of shapes) {
+    const style = withDefaults({ decor: { type } });
+    const shown = controls.filter((c) => /^decor\.color/.test(c.path ?? "") && c.when(style)).map((c) => c.path);
+    assert.equal(new Set(shown).size, shown.length, `${type} shows each colour once`);
+    assert.equal(shown.length === 0, type === "none", `${type} has colours`);
+  }
+});
+
+test("shapes that draw at the top or bottom keep that space clear of text", () => {
+  const room = (type) => shapeRoom(1350, 1, { type });
+  assert.ok(room("airmail").top >= 278, "below the stamp");
+  assert.ok(room("player").bottom >= 265, "above the progress bar");
+  assert.ok(room("cinema").top > 200, "below the black bar");
+  assert.ok(room("stars").top >= 360, "below the constellations");
+  assert.deepEqual(room("none"), { top: 0, bottom: 0 });
 });
 
 test("layoutAt keeps the given size and stacks lines", () => {

@@ -22,6 +22,42 @@ const fontControls = (group, label = "Font") => [
   { path: `${group}.italic`, label: "Italic", type: "toggle", when: (s) => hasItalic(s[group].font) },
 ];
 
+// Background shapes, with what each of their colours is used for.
+const SHAPES = [
+  { type: "none", name: "None", colors: [] },
+  { type: "sun", name: "Circle", colors: ["Colour"] },
+  { type: "arch", name: "Arch", colors: ["Colour"] },
+  { type: "band", name: "Top band", colors: ["Colour"] },
+  { type: "aura", name: "Blurred colours", colors: ["Glow 1", "Glow 2", "Glow 3"] },
+  { type: "bubble", name: "Message bubble", colors: ["Bubble"] },
+  { type: "search", name: "Search bar", colors: ["Bar", "Icon"] },
+  { type: "notes", name: "Notes buttons", colors: ["Buttons"] },
+  { type: "window", name: "Old desktop window", colors: ["Window", "Title bar", "Lines"] },
+  { type: "sticky", name: "Sticky note", colors: ["Note", "Fold", "Tape"] },
+  { type: "torn", name: "Torn paper", colors: ["Paper", "Torn edge"] },
+  { type: "polaroid", name: "Instant photo", colors: ["Border", "Photo top", "Photo bottom"] },
+  { type: "ticket", name: "Ticket", colors: ["Ticket", "Perforation"] },
+  { type: "receipt", name: "Receipt", colors: ["Paper", "Barcode"] },
+  { type: "newspaper", name: "Newspaper lines", colors: ["Lines"] },
+  { type: "checker", name: "Checkerboard", colors: ["Squares 1", "Squares 2"] },
+  { type: "airmail", name: "Postcard", colors: ["Stripes 1", "Stripes 2", "Stamp"] },
+  { type: "library", name: "Library card", colors: ["Card", "Ruled lines", "Red lines"] },
+  { type: "cinema", name: "Film scene", colors: ["Sun", "Far hills", "Near hills"] },
+  { type: "player", name: "Music player", colors: ["Buttons", "Track", "Pause sign"] },
+  { type: "burst", name: "Comic burst", colors: ["Rays", "Balloon", "Outline"] },
+  { type: "stars", name: "Star chart", colors: ["Lines and moons", "Stars"] },
+  { type: "rainbow", name: "Curved stripes", colors: ["Outer stripe", "Middle stripe", "Inner stripe"] },
+];
+const shapeColors = (s) => SHAPES.find((shape) => shape.type === s.decor.type)?.colors ?? [];
+// One control for each colour slot and name, because a control's label is fixed.
+const shapeColorControls = ["color", "color2", "color3"].flatMap((key, index) =>
+  [...new Set(SHAPES.map((shape) => shape.colors[index]).filter(Boolean))].map((label) => ({
+    path: `decor.${key}`,
+    label,
+    type: "color",
+    when: (s) => shapeColors(s)[index] === label,
+  })));
+
 const ALIGN = [["left", "Left"], ["center", "Centre"], ["right", "Right"]];
 
 // Background, texture and frame controls are the same in both modes.
@@ -35,7 +71,7 @@ const FILL_CONTROLS = [
 
 const TEXTURE_CONTROLS = [
   { heading: "Texture" },
-  { path: "texture.type", label: "Texture", type: "select", options: [["none", "None"], ["grain", "Paper grain"], ["page", "Book page"], ["dots", "Dots"], ["lines", "Ruled lines"], ["grid", "Grid"]] },
+  { path: "texture.type", label: "Texture", type: "select", options: [["none", "None"], ["grain", "Paper grain"], ["page", "Book page"], ["dots", "Dots"], ["lines", "Ruled lines"], ["grid", "Grid"], ["gingham", "Gingham"]] },
   { path: "texture.opacity", label: "Strength", type: "range", min: 0.02, max: 0.6, step: 0.01, when: (s) => s.texture.type !== "none" },
   { path: "texture.color", label: "Colour", type: "color", when: (s) => !["none", "grain"].includes(s.texture.type) },
 ];
@@ -88,6 +124,7 @@ export const CONTROL_GROUPS = [
       { path: "author.uppercase", label: "Capitals", type: "toggle" },
       { path: "author.dash", label: "Dash before", type: "toggle" },
       { path: "author.gap", label: "Gap above", type: "range", min: 0, max: 160, step: 2 },
+      { path: "author.pin", label: "Keep at the bottom", type: "toggle" },
       { heading: "Source" },
       ...fontControls("source"),
       { path: "source.color", label: "Colour", type: "color" },
@@ -106,8 +143,8 @@ export const CONTROL_GROUPS = [
       ...FILL_CONTROLS,
       ...TEXTURE_CONTROLS,
       { heading: "Shape" },
-      { path: "decor.type", label: "Shape", type: "select", options: [["none", "None"], ["sun", "Circle"], ["arch", "Arch"], ["band", "Top band"]] },
-      { path: "decor.color", label: "Colour", type: "color", when: (s) => s.decor.type !== "none" },
+      { path: "decor.type", label: "Shape", type: "select", options: SHAPES.map((shape) => [shape.type, shape.name]) },
+      ...shapeColorControls,
       { path: "decor.opacity", label: "Opacity", type: "range", min: 0.05, max: 1, step: 0.01, when: (s) => s.decor.type !== "none" },
     ],
   },
